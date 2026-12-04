@@ -1,11 +1,18 @@
-import { PawPrint } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
   return (
-    <Link href="/" className={footer ? "brand footer-brand" : "brand"} aria-label="Pet House, inicio">
-      <span className="brand-mark"><PawPrint aria-hidden="true" size={22} strokeWidth={2.25} /></span>
-      <span>Pet <span>House</span></span>
+    <Link href="/" className="brand" aria-label="Pet House, inicio">
+      <Image
+        src="/logo-pet-house.png"
+        alt=""
+        width={2172}
+        height={724}
+        sizes="(max-width: 760px) 146px, 176px"
+        loading={footer ? "lazy" : "eager"}
+        className="brand-logo"
+      />
     </Link>
   );
 }
