@@ -1,0 +1,48 @@
+name: Pet House CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pethouse
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: pethouse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pethouse"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pethouse:ci_only@127.0.0.1:5432/pethouse
+      JWT_SECRET: ci-only-non-production-jwt-key-0000
+      DEMO_PASSWORD: Ci-Demo-Password-2026!
+      NODE_ENV: test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+      - run: npm ci
+        working-directory: api
+      - run: npm run generate && npm run migrate && npm run seed && npm test
+        working-directory: api
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        env:
+          NODE_ENV: production
+        working-directory: web

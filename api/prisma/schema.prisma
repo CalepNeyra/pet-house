@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  VET
+  CLIENT
+}
+
+enum Species {
+  DOG
+  CAT
+  OTHER
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(CLIENT)
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  pets         Pet[]
+  vet          VetProfile?
+}
+
+model VetProfile {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  specialty    String
+  user         User          @relation(fields: [userId], references: [id])
+  slots        Slot[]
+}
+
+model Pet {
+  id           String        @id @default(cuid())
+  ownerId      String
+  name         String
+  species      Species
+  breed        String?
+  birthDate    DateTime?     @db.Date
+  active       Boolean       @default(true)
+  owner        User          @relation(fields: [ownerId], references: [id])
+  appointments Appointment[]
+
+  @@index([ownerId, active])
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  description  String
+  priceCents   Int
+  active       Boolean       @default(true)
+  appointments Appointment[]
+}
+
+model Slot {
+  id           String        @id @default(cuid())
+  vetId        String
+  startsAt     DateTime      @db.Timestamptz(3)
+  active       Boolean       @default(true)
+  vet          VetProfile    @relation(fields: [vetId], references: [id])
+  appointments Appointment[]
+
+  @@unique([vetId, startsAt])
+  @@index([startsAt])
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  petId        String
+  serviceId    String
+  slotId       String
+  status       AppointmentStatus @default(BOOKED)
+  reason       String
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  pet          Pet               @relation(fields: [petId], references: [id])
+  service      Service           @relation(fields: [serviceId], references: [id])
+  slot         Slot              @relation(fields: [slotId], references: [id])
+  record       ClinicalRecord?
+
+  @@index([slotId, status])
+  @@index([petId, status])
+}
+
+model ClinicalRecord {
+  id            String      @id @default(cuid())
+  appointmentId String      @unique
+  diagnosis     String
+  treatment     String
+  notes         String?
+  published     Boolean     @default(false)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  vaccinations  Vaccination[]
+}
+
+model Vaccination {
+  id           String         @id @default(cuid())
+  recordId     String
+  name         String
+  batch        String
+  appliedOn    DateTime       @db.Date
+  nextDueOn    DateTime?      @db.Date
+  record       ClinicalRecord @relation(fields: [recordId], references: [id])
+
+  @@index([recordId, appliedOn])
+}
