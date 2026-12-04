@@ -2,11 +2,11 @@
 
 ## 1. Repositorio
 
-Conecta un repositorio GitHub al proyecto de Vercel y al workspace de Render. Sube la carpeta raíz de Pet House con sus lockfiles. Mantén los archivos `.env` fuera de Git.
+Conecta la rama principal del [repositorio público de Pet House](https://github.com/CalepNeyra/pet-house) al proyecto de Vercel y al workspace de Render. La carpeta raíz y los lockfiles ya están publicados. Mantén los archivos de entorno locales fuera de Git.
 
 ## 2. Express y PostgreSQL en Render
 
-En **New → Blueprint**, selecciona el repositorio que contiene `render.yaml`. El blueprint provisiona un servicio Node y una base PostgreSQL 17 en la misma región. PostgreSQL usa la red interna de Render y la API recibe `DATABASE_URL` a través del blueprint. El servicio aplica las migraciones antes de escuchar. Usa el hostname de Vercel previsto para `FRONTEND_ORIGINS` y actualízalo si Vercel asigna otro. Escribe orígenes HTTPS completos, sin barra final.
+Abre el [Blueprint de Pet House en Render](https://dashboard.render.com/blueprint/new?repo=https%3A%2F%2Fgithub.com%2FCalepNeyra%2Fpet-house) y selecciona la rama principal que contiene `render.yaml`. El blueprint provisiona un servicio Node y una base PostgreSQL 17 en la misma región. PostgreSQL usa la red interna de Render y la API recibe `DATABASE_URL` a través del blueprint. El servicio aplica las migraciones antes de escuchar. Usa el hostname de Vercel previsto para `FRONTEND_ORIGINS` y actualízalo si Vercel asigna otro. Escribe orígenes HTTPS completos, sin barra final.
 
 Para cargar datos ficticios en un entorno de demostración, agrega `ENABLE_DEMO_SEED=1`, `DEMO_PASSWORD` y `DEMO_ADMIN_PASSWORD` en las variables privadas de Express. Usa contraseñas distintas y de al menos 16 caracteres. Tras el primer arranque correcto, retira estas tres variables y vuelve a desplegar. Los datos permanecen en PostgreSQL. Nunca agregues datos de pacientes reales a esta demostración.
 
@@ -14,7 +14,7 @@ Comprueba `https://<servicio>.onrender.com/health` y confirma HTTP 200 con `data
 
 ## 3. Next.js en Vercel
 
-Importa el repositorio, selecciona **Next.js** y fija **Root Directory** en `web`. Selecciona Node.js 22.x. Antes de construir, configura `API_ORIGIN` con la URL HTTPS de Express en Render, sin barra final. Actualiza `FRONTEND_ORIGINS` de Express con el dominio de producción exacto de Vercel y redepliega Express cuando corresponda. Un dominio de preview destinado a probar el acceso también debe estar en la lista explícita.
+Desde [Nuevo proyecto de Vercel](https://vercel.com/new), importa el repositorio existente y selecciona **Next.js** y fija **Root Directory** en `web`. Selecciona Node.js 22.x. Antes de construir, configura `API_ORIGIN` con la URL HTTPS de Express en Render, sin barra final. Actualiza `FRONTEND_ORIGINS` de Express con el dominio de producción exacto de Vercel y redepliega Express cuando corresponda. Un dominio de preview destinado a probar el acceso también debe estar en la lista explícita.
 
 ## 4. Validar el despliegue
 

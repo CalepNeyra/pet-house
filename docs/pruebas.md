@@ -27,3 +27,7 @@
 ## Resultados del 3 de diciembre de 2026
 
 La compilación de Next.js y TypeScript pasó. La migración y el seed se ejecutaron sobre una base nueva de PGlite, el motor PostgreSQL embebido. Las cuatro pruebas de la API pasaron, incluida la restricción SQL de citas duplicadas. La verificación HTTP contra Next.js cubrió catálogo, imagen, sesión de los tres roles, reserva, cancelación, publicación clínica, vacuna, privacidad de notas y salida. Docker Compose validó la configuración. El runtime de Docker y la interacción visual quedaron pendientes en este entorno.
+
+### GitHub Actions
+
+La [ejecución CI del commit inicial](https://github.com/CalepNeyra/pet-house/actions/runs/47236636823) terminó correctamente el 3 de diciembre de 2026, hora de Lima. El workflow aplicó la migración y cargó datos ficticios en un servicio de PostgreSQL 17 antes de ejecutar las pruebas de Express. También compiló Next.js con la comprobación de TypeScript.

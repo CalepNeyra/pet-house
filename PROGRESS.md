@@ -63,3 +63,12 @@ El total suma los pesos de las filas en estado **Completado**. Los estados dispo
 - Verificación. El Blueprint pasó la validación estructural con el esquema público oficial de Render. Esta comprobación no despliega recursos.
 - Bloqueos. El navegador no concedió acceso a GitHub ni a Render. Las CLI de Render y Vercel carecen de sesión autenticada en este entorno.
 - Siguiente tarea. Disponer del remoto público de GitHub y acceso autenticado a las plataformas, subir el código y verificar el despliegue.
+
+## Intervención 4 · Publicación del código en GitHub
+
+- Anterior 76 %. Actual 76 %. `[███████████████░░░░░] 76 %`.
+- Tareas. Se publicó el código en la rama principal del [repositorio público](https://github.com/CalepNeyra/pet-house). El commit remoto se comparó con el local y se verificó la presencia de las configuraciones de Render y Vercel.
+- Archivos. `PROGRESS.md`, `docs/despliegue.md` y `docs/pruebas.md` registran la publicación, los enlaces y el resultado de CI.
+- Pruebas. La [ejecución de GitHub Actions](https://github.com/CalepNeyra/pet-house/actions/runs/47236636823) terminó correctamente con PostgreSQL 17 y la compilación de Next.js.
+- Bloqueos. Render y Vercel carecen de sesión autenticada en este entorno. GitHub Actions verificó el código y los proveedores de alojamiento siguen pendientes de despliegue.
+- Siguiente tarea. Conectar el repositorio al Blueprint de Render y al proyecto de Vercel; verificar las URLs, la base y los flujos de los tres roles.
