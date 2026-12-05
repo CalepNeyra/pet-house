@@ -83,3 +83,4 @@ Se usa el valor local de `DEMO_PASSWORD`, salvo para administración si se confi
 - [Configuración de Google, Microsoft y Facebook](docs/autenticacion-externa.md)
 - [Portal veterinario y cuenta de demostración](docs/portal-veterinario.md)
 - [Portal administrativo y cuenta de demostración](docs/portal-administrativo.md)
+- [Fotos privadas de perfiles y mascotas](docs/fotos-privadas.md)

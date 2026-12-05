@@ -1,0 +1,13 @@
+.profile-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 15px 20px; padding: clamp(15px, 3.3vw, 30px); border: 1px solid var(--stroke); border-radius: 13px; background: linear-gradient(105deg,#e9f5ed,#f7fbf8); }
+.profile-banner .portal-avatar { width: clamp(60px, 9vw, 88px); height: clamp(60px, 9vw, 88px); border-radius: 14px; font-size: 1.62rem; font-weight: 780; }
+.profile-banner-copy { flex: 1 1 170px; min-width: 0; }
+.profile-banner h2 { color: var(--deep); font-size: clamp(1.35rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.profile-banner p { overflow-wrap: anywhere; color: var(--muted); margin-top: 4px; }
+.profile-banner .section-label { color: var(--green-hover); margin-bottom: 4px; }
+.profile-panels { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.profile-panels > * { min-width: 0; }
+.profile-panels dd { overflow-wrap: anywhere; }
+.profile-password-rules { padding: 0; margin: 1px 0; list-style: none; color: var(--muted); font-size: .83rem; }
+.profile-password-rules li { display: flex; align-items: center; gap: 5px; }
+.profile-password-rules li[data-met="true"] { color: var(--green-hover); }
+@media (max-width: 1020px) { .profile-panels { grid-template-columns: minmax(0, 1fr); } }

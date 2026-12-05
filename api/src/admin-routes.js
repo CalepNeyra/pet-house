@@ -9,6 +9,7 @@ import { operations } from "./admin-operations.js";
 import { schedule } from "./admin-schedule.js";
 import { changePassword, readProfile, saveProfile, authLimiter } from "./auth-routes.js";
 import { appointmentsNear, dayMs, isolation, limaStart, overlaps, step } from "./scheduling.js";
+import { photoSummary, sendPhoto } from "./private-photos.js";
 
 export const admin = Router();
 admin.use(allow("ADMIN"));
@@ -18,10 +19,15 @@ admin.get("/profile", readProfile);
 admin.put("/profile", saveProfile);
 admin.put("/profile/password", authLimiter, changePassword);
 
-const userWithVet = { ...publicUser, vet: true };
+const userWithVet = { ...publicUser, vet: true, phone: true, photo: photoSummary };
 
 admin.get("/users", async (_req, res) => {
   res.json(await db.user.findMany({ select: userWithVet, orderBy: [{ role: "asc" }, { name: "asc" }] }));
+});
+
+admin.get("/users/:id/photo", async (req, res) => {
+  const userId = parse(id, req.params.id);
+  sendPhoto(res, await db.privatePhoto.findUnique({ where: { userId }, select: { content: true } }));
 });
 
 admin.post("/users", async (req, res) => {

@@ -38,6 +38,10 @@ model User {
   name         String
   email        String       @unique
   passwordHash String?
+  phone        String?
+  address      String?
+  googlePhotoHandled Boolean @default(false)
+  photo        PrivatePhoto?
   role         Role         @default(CLIENT)
   active       Boolean      @default(true)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
@@ -91,11 +95,22 @@ model Pet {
   weightKg     Float?
   sterilized   Boolean?
   ownerNotes   String?
+  photo        PrivatePhoto?
   active       Boolean       @default(true)
   owner        User          @relation(fields: [ownerId], references: [id])
   appointments Appointment[]
 
   @@index([ownerId, active])
+}
+
+model PrivatePhoto {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  petId     String?  @unique
+  content   Bytes
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pet       Pet?     @relation(fields: [petId], references: [id], onDelete: Cascade)
 }
 
 model Service {

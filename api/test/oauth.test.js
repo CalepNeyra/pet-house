@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, createHmac, generateKeyPairSync, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import jwt from "jsonwebtoken";
+import sharp from "sharp";
 
 const origin = "https://pethouse.example";
 const tenant = "9188040d-6c67-4c5b-b112-36a304b66dad";
@@ -23,6 +24,7 @@ const signingKey = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key",
 const networkFetch = globalThis.fetch;
 const fixtures = new Map();
 const consumedStates = [];
+const avatarBytes = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#256d4c" } }).png().toBuffer();
 let server;
 let base;
 
@@ -33,6 +35,7 @@ before(async () => {
   globalThis.fetch = async (target, options) => {
     const url = new URL(target);
     if (url.origin === base) return networkFetch(target, options);
+    if (url.origin === "https://lh3.googleusercontent.com") return new Response(avatarBytes, { headers: { "content-type": "image/png" } });
     if (url.pathname.endsWith("/keys") || url.pathname.endsWith("/certs")) return Response.json({ keys: [signingKey] });
     if (url.pathname.endsWith("/token")) {
       const body = options.body;
@@ -174,4 +177,21 @@ test("Microsoft verifica el emisor de cuentas personales y Facebook comprueba el
   const facebook = await session(await finish(await flow("facebook")));
   assert.equal(facebook.role, "CLIENT");
   assert.notEqual(facebook.id, microsoft.id);
+});
+
+test("Google importa la foto inicial y respeta que el cliente la quite", async () => {
+  const claims = { sub: randomUUID(), email: email("google-photo"), picture: "https://lh3.googleusercontent.com/a/fixture" };
+  const signIn = async () => (await finish(await flow("google", claims))).headers.get("set-cookie").split(";")[0];
+  const cookie = await signIn();
+  const avatar = () => fetch(base + "/auth/profile/photo", { headers: { cookie } });
+  assert.equal((await avatar()).status, 200);
+  const profile = await (await fetch(base + "/auth/profile", { headers: { cookie } })).json();
+  assert.deepEqual(profile.providers, ["google"]);
+  assert.ok(profile.photo.updatedAt);
+  const removed = await fetch(base + "/auth/profile", { method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ name: profile.name, image: null }),
+  });
+  assert.equal(removed.status, 200);
+  await signIn();
+  assert.equal((await avatar()).status, 404);
 });

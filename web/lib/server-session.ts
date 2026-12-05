@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
+import { forbidden, redirect } from "next/navigation";
+import { cache } from "react";
 import { apiBase } from "./express-origin";
-import type { User } from "./api";
+import type { Role, User } from "./api";
 
-export async function getServerViewer(): Promise<User | null> {
+export const getServerViewer = cache(async (): Promise<User | null> => {
   const jar = await cookies();
   if (!jar.has("__Host-pethouse") && !jar.has("pethouse_session")) return null;
   const response = await fetch(new URL("auth/me", apiBase()), {
@@ -11,4 +13,11 @@ export async function getServerViewer(): Promise<User | null> {
   if (response.status === 401) return null;
   if (!response.ok) throw new Error("No se pudo validar la sesión de PetHouse.");
   return response.json();
+});
+
+export async function requirePortalRole(role: Role, loginHref = "/ingresar") {
+  const viewer = await getServerViewer();
+  if (!viewer) redirect(loginHref);
+  if (viewer.role !== role) forbidden();
+  return viewer;
 }

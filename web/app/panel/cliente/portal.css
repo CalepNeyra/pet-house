@@ -107,3 +107,16 @@
 }
 @media (max-width: 390px) { .portal-visit-meta time, .portal-actions .button { white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .client-portal *, .client-portal *::before, .client-portal *::after { transition: none; } }
+
+.portal-pet-thumbnail, .portal-avatar { overflow: hidden; flex: none; }
+.portal-pet-thumbnail img, .portal-avatar img, .portal-photo-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portal-avatar-menu { width: 24px; height: 24px; font-size: .75rem; }
+.portal-profile-columns { align-items: start; }
+.portal-profile-provider { width: fit-content; margin-bottom: 14px; padding: 4px 8px; border-radius: 6px; background: var(--mint); color: var(--deep); font-size: .86rem; font-weight: 650; }
+.portal-photo-picker { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.portal-photo-preview { display: grid; place-items: center; width: clamp(66px, 12vw, 94px); aspect-ratio: 1; flex: none; border: 1px solid var(--stroke); border-radius: 12px; overflow: hidden; background: var(--mint); color: var(--green-hover); }
+.portal-photo-controls { display: grid; gap: 5px; min-width: 0; }
+.portal-photo-controls .muted { font-size: .84rem; }
+.portal-photo-trigger { cursor: pointer; }
+.portal-photo-input:focus-visible + .portal-actions .portal-photo-trigger { outline: 3px solid var(--green); outline-offset: 3px; }
+@media (max-width: 400px) { .portal-photo-picker { align-items: flex-start; } .portal-photo-controls .button { min-height: 42px; } }

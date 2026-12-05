@@ -7,6 +7,7 @@ import { ApiError, api, errorMessage, type Appointment, type Pet, type User } fr
 import { vetPaths } from "@/lib/vet-portal";
 import { PortalLoading, PrivatePortal } from "../private-portal";
 import type { Run } from "../panel-ui";
+import { WorkspaceError } from "../workspace-controls";
 
 const sections = [
   ["Inicio", vetPaths.home, Home], ["Mi agenda", vetPaths.agenda, CalendarDays], ["Pacientes", vetPaths.patients, PawPrint],
@@ -16,13 +17,16 @@ const sections = [
 
 async function readCare(signal?: AbortSignal) {
   const [profile, patients, visits] = await Promise.all([
-    api<User & { specialty: string }>("/vet/profile", "GET", undefined, signal),
+    api<User & { specialty: string; hasLocalPassword: boolean; createdAt: string }>("/vet/profile", "GET", undefined, signal),
     api<Pet[]>("/pets", "GET", undefined, signal), api<Appointment[]>("/appointments", "GET", undefined, signal),
   ]);
   return { profile, patients, visits };
 }
 
-const VetContext = createContext<(Awaited<ReturnType<typeof readCare>> & { run: Run; busy: boolean }) | null>(null);
+type Draft = { diagnosis: string; treatment: string; instructions: string; notes: string };
+const VetContext = createContext<(Awaited<ReturnType<typeof readCare>> & {
+  run: Run; busy: boolean; drafts: Map<string, Draft>;
+}) | null>(null);
 
 export function useVetPortal() {
   const state = useContext(VetContext);
@@ -39,6 +43,7 @@ export function VetPortal({ viewer, children }: { viewer: User; children: ReactN
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const saving = useRef(false);
+  const drafts = useRef(new Map<string, Draft>());
   const report = useCallback((failure: unknown) => {
     if (failure instanceof ApiError && failure.status === 401) router.replace("/ingresar");
     return errorMessage(failure);
@@ -72,9 +77,9 @@ export function VetPortal({ viewer, children }: { viewer: User; children: ReactN
   }
 
   return <PrivatePortal title="Área veterinaria" label="Portal del veterinario" home={vetPaths.home} profileHref={vetPaths.profile}
-    sections={sections} viewer={viewer} signingOut={signingOut} logout={logout} className="vet-portal">
+    sections={sections} viewer={data?.profile ?? viewer} signingOut={signingOut} logout={logout} className="vet-portal workspace" collapsible>
     {error && <div className="feedback error" role="alert"><span>{error}</span>{!data && <button type="button" className="button button-outline" onClick={() => { setError(""); retry((value) => value + 1); }}>Actualizar datos</button>}</div>}
     {notice && <p className="feedback success" role="status">{notice}</p>}
-    {data ? <VetContext.Provider value={{ ...data, run, busy }}>{children}</VetContext.Provider> : !error && <PortalLoading label="Cargando tu agenda y tus pacientes…" />}
+    {data ? <WorkspaceError.Provider value={error}><VetContext.Provider value={{ ...data, run, busy, drafts: drafts.current }}>{children}</VetContext.Provider></WorkspaceError.Provider> : !error && <PortalLoading label="Cargando tu agenda y tus pacientes…" />}
   </PrivatePortal>;
 }

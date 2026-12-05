@@ -12,3 +12,43 @@
 .vet-inline-info svg { flex: none; }
 .vet-vaccine-list { margin-top: 12px; border-top: 1px solid var(--stroke); }
 @media (max-width: 900px) { .vet-workbench, .vet-overview { grid-template-columns: minmax(0, 1fr); } }
+
+.vet-welcome h1 { overflow-wrap: anywhere; }
+.vet-welcome .section-label { text-transform: capitalize; }
+.vet-filters { width: 100%; }
+.vet-calendar { display: grid; gap: 13px; }
+.vet-agenda-controls, .vet-calendar-period, .vet-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vet-agenda-controls { justify-content: space-between; gap: 12px; }
+.vet-calendar-period { color: var(--deep); }
+.vet-calendar-period strong { font-size: clamp(.86rem,1.55vw,1rem); }
+.vet-tabs { padding: 3px; border: 1px solid var(--stroke); border-radius: 7px; background: #f6fbf8; }
+.vet-tabs button { padding: 5px 9px; min-height: 33px; font-weight: 690; border-radius: 5px; color: var(--deep); }
+.vet-tabs button[aria-pressed="true"] { background: var(--green-hover); color: #fff; }
+.vet-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; }
+.vet-week-cell { min-width: 0; display: grid; align-content: start; gap: 5px; min-height: 105px; padding: 4px; border: 1px solid var(--stroke); border-radius: 7px; }
+.vet-calendar-day { display: grid; text-align: start; padding: 5px; border-radius: 5px; color: var(--deep); font-size: .83rem; font-weight: 760; }
+.vet-calendar-day > span { font-size: .73rem; font-weight: 550; color: var(--muted); }
+.vet-calendar-day[aria-pressed="true"], .vet-month button[aria-pressed="true"] { background: #dcefe4; outline: 1px solid var(--green); outline-offset: -1px; }
+.vet-calendar-visit { display: grid; min-width: 0; gap: 1px; padding: 4px; border-radius: 4px; border-left: 2px solid var(--green); background: #ecf7f0; overflow-wrap: anywhere; color: var(--deep); font-size: .74rem; }
+.vet-calendar-visit span { font-size: .66rem; color: var(--muted); }
+.vet-calendar-cancelled { border-color: #a15d50; background: #faf0ed; }
+.vet-calendar-completed { border-color: #487685; background: #edf6f8; }
+.vet-month { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.vet-month-label { text-align: center; font-size: .78rem; }
+.vet-month button { display: grid; justify-items: start; align-content: start; min-height: 58px; padding: 5px; border: 1px solid var(--stroke); border-radius: 7px; color: var(--deep); }
+.vet-month button[data-outside="true"] { color: var(--muted); background: #f7f9f7; }
+.vet-calendar-count { border-radius: 4px; padding: 1px 5px; margin-top: 3px; color: var(--green-hover); background: var(--mint); font-size: .75rem; }
+.vet-month-states { display: flex; gap: 3px; margin-top: 4px; }
+.vet-month-states i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+.vet-month-states .vet-dot-completed { background: #487685; }
+.vet-month-states .vet-dot-cancelled { background: #a15d50; }
+.vet-record-filters { display: grid; gap: 8px; }
+.vet-timeline { display: grid; gap: 12px; margin: 0; padding: 0 0 0 15px; list-style: none; border-inline-start: 2px solid var(--stroke); }
+.vet-timeline li { position: relative; }
+.vet-timeline li::before { position: absolute; content: ""; inset: 19px auto auto -23px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: var(--green); }
+.vet-vaccine-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); gap: 12px; }
+.vet-vaccine-cards .panel-block { border-top: 3px solid #9abda9; }
+.vet-note-section { display: grid; min-width: 0; gap: 9px; padding: 9px; border: 1px solid var(--stroke); border-radius: 7px; }
+.vet-note-section legend { font-weight: 750; color: var(--deep); font-size: .88rem; padding: 0 5px; }
+@media (max-width: 1030px) { .vet-week { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (max-width: 550px) { .vet-week { grid-template-columns: repeat(2,minmax(0,1fr)); } .vet-month button { min-height: 46px; } }

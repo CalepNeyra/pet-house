@@ -3,7 +3,7 @@
 import { CalendarDays, Check, Circle, ClipboardPlus, Clock3, HeartPulse, ShieldCheck, Stethoscope, Syringe } from "lucide-react";
 import { showPrice, type Pet, type PublicService, type Slot } from "@/lib/api";
 import { petSpecies } from "@/lib/pet-profile";
-import { speciesIcons } from "./ui";
+import { PetThumbnail } from "./ui";
 
 export const steps = ["Mascota", "Servicio", "Fecha y turno", "Revisión"] as const;
 export type AvailableSlot = Slot & { durationMinutes: number };
@@ -35,10 +35,9 @@ export function BookingProgress({ current, busy, back }: { current: number; busy
 export function ChoosePet({ pets, chosen, choose }: { pets: Pet[]; chosen: string; choose: (id: string) => void }) {
   return <fieldset className="booking-choice"><legend>¿A quién atenderemos?</legend>
     <div className="booking-card-grid">{pets.map((pet) => {
-      const Icon = speciesIcons[pet.species];
       return <label className="booking-option booking-pet" key={pet.id}>
         <input type="radio" name="pet" value={pet.id} checked={chosen === pet.id} onChange={() => choose(pet.id)} />
-        <span className="booking-option-icon"><Icon size={25} strokeWidth={1.7} aria-hidden="true" /></span>
+        <PetThumbnail pet={pet} className="booking-option-icon" size={25} />
         <span className="booking-option-copy"><strong>{pet.name}</strong><small>{petSpecies(pet)}{pet.breed ? ` · ${pet.breed}` : ""}</small></span>
         <Check className="booking-option-check" size={18} aria-hidden="true" />
       </label>;

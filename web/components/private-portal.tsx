@@ -1,21 +1,23 @@
 "use client";
 
-import { ChevronDown, LogOut, Menu, UserRound, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { User } from "@/lib/api";
 import { Brand } from "./brand";
+import { PrivatePicture, photoUrl } from "./client-portal/photos";
 
 export type PortalNavigation = ReadonlyArray<readonly [string, string, LucideIcon]>;
 
-export function PrivatePortal({ title, label, home, profileHref, sections, viewer, signingOut, logout, children, className = "" }: {
+export function PrivatePortal({ title, label, home, profileHref, sections, viewer, signingOut, logout, children, className = "", collapsible = false }: {
   title: string; label: string; home: string; profileHref: string; sections: PortalNavigation; viewer?: User;
-  signingOut: boolean; logout: () => void; children: ReactNode; className?: string;
+  signingOut: boolean; logout: () => void; children: ReactNode; className?: string; collapsible?: boolean;
 }) {
   const pathname = usePathname();
   const navigation = useId();
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  const [compact, setCompact] = useState(false);
   const menu = menuPath === pathname;
   const profile = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -28,8 +30,11 @@ export function PrivatePortal({ title, label, home, profileHref, sections, viewe
     return () => document.removeEventListener("pointerdown", dismiss);
   }, []);
 
-  const signOut = <button type="button" className="portal-nav-item" onClick={logout} disabled={signingOut}><LogOut size={18} aria-hidden="true" /> {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}</button>;
-  return <div className={`client-portal ${className}`.trim()}>
+  const signOut = <button type="button" className="portal-nav-item" onClick={logout} disabled={signingOut} title="Cerrar sesión"><LogOut size={18} aria-hidden="true" /><span>{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}</span></button>;
+  const photoEndpoint = viewer?.role === "ADMIN" ? "/admin/users/" + encodeURIComponent(viewer.id) + "/photo" : viewer?.role === "VET" ? "/vet/profile/photo" : "/auth/profile/photo";
+  const photo = viewer && photoUrl(photoEndpoint, viewer.photo);
+  const initial = Array.from(viewer?.name.trim() ?? "")[0]?.toLocaleUpperCase("es-PE") || "P";
+  return <div className={`client-portal ${className}`.trim()} data-compact={collapsible && compact}>
     <aside className="portal-sidebar">
       <div className="portal-sidebar-head">
         <Brand />
@@ -38,23 +43,26 @@ export function PrivatePortal({ title, label, home, profileHref, sections, viewe
         </button>
       </div>
       <nav id={navigation} aria-label={label} data-open={menu} onKeyDown={(event) => { if (event.key === "Escape" && menu) { setMenuPath(null); trigger.current?.focus(); } }}>
-        {sections.map(([text, href, Icon]) => <Link key={href} className="portal-nav-item" href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") && href !== home ? "location" : undefined} onClick={() => setMenuPath(null)}>
-          <Icon size={18} aria-hidden="true" /> {text}
+        {sections.map(([text, href, Icon]) => <Link key={href} className="portal-nav-item" href={href} title={compact ? text : undefined} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") && href !== home ? "location" : undefined} onClick={() => setMenuPath(null)}>
+          <Icon size={18} aria-hidden="true" /><span>{text}</span>
         </Link>)}
         {viewer && <div className="portal-signout">{signOut}</div>}
       </nav>
     </aside>
     <div className="portal-workspace">
       <header className="portal-topbar">
-        <span>{title}</span>
+        <div className="portal-topbar-title">{collapsible && <button className="button button-outline button-small workspace-sidebar-toggle" type="button" aria-controls={navigation} aria-expanded={!compact} aria-label={compact ? "Expandir menú lateral" : "Contraer menú lateral"} onClick={() => setCompact(!compact)}>
+          {compact ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>}<span>{title}</span></div>
         {viewer && <details className="portal-menu portal-user" key={pathname} ref={profile} onKeyDown={(event) => {
           if (event.key === "Escape" && event.currentTarget.open) {
             event.currentTarget.open = false;
             event.currentTarget.querySelector("summary")?.focus();
           }
         }}>
-          <summary><span className="portal-avatar" aria-hidden="true">{Array.from(viewer.name.trim())[0]?.toLocaleUpperCase("es-PE") || "P"}</span><span>{viewer.name}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-          <div className="portal-dropdown"><Link href={profileHref} className="portal-nav-item" onClick={() => { if (profile.current) profile.current.open = false; }}><UserRound size={18} aria-hidden="true" /> Mi perfil</Link>{signOut}</div>
+          <summary><span className="portal-avatar" aria-hidden="true"><PrivatePicture src={photo} fallback={initial} /></span><span>{viewer.name}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="portal-dropdown"><Link href={profileHref} className="portal-nav-item" onClick={() => { if (profile.current) profile.current.open = false; }}>
+            {photo ? <span className="portal-avatar portal-avatar-menu" aria-hidden="true"><PrivatePicture src={photo} fallback={initial} /></span> : <UserRound size={18} aria-hidden="true" />} Mi perfil</Link>{signOut}</div>
         </details>}
       </header>
       <main id="contenido" className="portal-content">{children}</main>

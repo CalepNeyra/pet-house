@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { photoInput } from "./private-photos.js";
 
 export const roles = ["ADMIN", "VET", "CLIENT"];
 export const species = ["DOG", "CAT", "RABBIT", "BIRD", "RODENT", "OTHER"];
@@ -37,6 +38,7 @@ export const pet = z.strictObject({
   weightKg: z.number().min(.001, "El peso mínimo es 0.001 kg.").max(1000).refine((value) => Math.round(value * 1000) / 1000 === value, "Usa hasta tres decimales.").nullish(),
   sterilized: z.boolean().nullish(),
   ownerNotes: text("Observaciones", 1000).nullish(),
+  image: photoInput,
 }).refine((data) => !data.birthDate || data.approximateAgeMonths == null, {
   path: ["approximateAgeMonths"], message: "Indica una fecha de nacimiento o una edad aproximada.",
 }).refine((data) => data.species === "OTHER" || data.otherSpecies == null, {

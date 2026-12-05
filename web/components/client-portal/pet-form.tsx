@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, FileText, PawPrint, Scale } from "lucide-react";
+import { Camera, CheckCircle2, FileText, PawPrint, Scale } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -12,6 +12,7 @@ import { PortalCalendar, PortalSelect, SearchField } from "./fields";
 import { MissingPet } from "./pets";
 import { speciesIcons } from "./ui";
 import { PortalHeading, useClientPortal } from "./shell";
+import { encodedPhoto, PhotoPicker, photoUrl } from "./photos";
 
 const ageOptions = [
   { value: "unknown", label: "No lo sé" }, { value: "date", label: "Fecha de nacimiento" }, { value: "approximate", label: "Edad aproximada" },
@@ -40,8 +41,10 @@ export function PetForm({ petId, booking = null }: { petId?: string; booking?: B
   const [problem, setProblem] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<Pet>();
+  const [selection, choose] = useState<File | null>();
   const feedback = useRef<HTMLParagraphElement>(null);
   const today = limaDay(new Date());
+  const PreviewIcon = species ? speciesIcons[species] : PawPrint;
   if (petId && !pet?.active) return <MissingPet />;
   const back = booking ? clientBookingPath(undefined, booking.serviceId) : pet ? petPath(pet.id) : portalPaths.pets;
 
@@ -69,9 +72,11 @@ export function PetForm({ petId, booking = null }: { petId?: string; booking?: B
     }
     setBusy(true);
     try {
-      setSaved(await api<Pet>(pet ? `/pets/${encodeURIComponent(pet.id)}` : "/pets", pet ? "PUT" : "POST", result.data));
+      setSaved(await api<Pet>(pet ? `/pets/${encodeURIComponent(pet.id)}` : "/pets", pet ? "PUT" : "POST", {
+        ...result.data, image: await encodedPhoto(selection),
+      }));
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 400 && failure.details?.length) {
+      if (failure instanceof ApiError && failure.status === 400 && failure.details?.length && failure.details.every(({ field }) => field !== "image")) {
         showErrors(Object.fromEntries(failure.details.map(({ field, message }) => [field === "approximateAgeMonths" ? "ageYears" : field, message])));
       } else setProblem(report(failure));
     } finally { setBusy(false); }
@@ -97,6 +102,10 @@ export function PetForm({ petId, booking = null }: { petId?: string; booking?: B
       <button className="button button-primary" type="button" onClick={continueToPet} disabled={busy}>{busy ? "Cargando…" : booking ? "Continuar con la reserva" : "Ver ficha"}</button>
     </section> : <form className="pet-form" method="post" noValidate onSubmit={submit}>
       <fieldset className="pet-form-body" disabled={busy}>
+        <section className="pet-form-section" aria-labelledby="pet-photo">
+          <div className="pet-form-section-title"><Camera size={21} aria-hidden="true" /><h2 id="pet-photo">Foto de la mascota</h2></div>
+          <PhotoPicker existing={pet && photoUrl("/pets/" + encodeURIComponent(pet.id) + "/photo", pet.photo)} selection={selection} choose={choose} fallback={<PreviewIcon size={27} aria-hidden="true" />} />
+        </section>
         <section className="pet-form-section" aria-labelledby="pet-identity">
           <div className="pet-form-section-title"><PawPrint size={21} aria-hidden="true" /><h2 id="pet-identity">Identidad</h2></div>
           <div className="portal-field"><label className="portal-field-label" htmlFor="pet-name">Nombre</label><input className="portal-control" {...fieldProps("name")} maxLength={60} required defaultValue={pet?.name} placeholder="Ej. Luna" /><FieldError name="name" errors={errors} /></div>

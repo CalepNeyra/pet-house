@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./error-page.css";
 
 export const metadata: Metadata = {
   title: { default: "Pet House | Clínica veterinaria", template: "%s | Pet House" },

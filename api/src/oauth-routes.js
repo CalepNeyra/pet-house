@@ -6,6 +6,7 @@ import { db } from "./db.js";
 import { HttpError } from "./errors.js";
 import { issueSession, publicUser } from "./security.js";
 import { authorizationUrl, exchangeIdentity, oauthOrigin, oauthProviders } from "./oauth-providers.js";
+import { importGooglePhoto } from "./private-photos.js";
 
 export const oauth = Router();
 const lifetime = 10 * 60 * 1000;
@@ -85,6 +86,7 @@ oauth.get("/:name/callback", async (req, res) => {
     if (error || typeof code !== "string" || !code || code.length > 4096) return fail(res, attempt, "unavailable");
     const identity = await exchangeIdentity(provider, code, attempt);
     const user = await resolveExternalUser(provider.name, identity);
+    if (provider.name === "google") await importGooglePhoto(db, user.id, identity.picture);
     issueSession(res, user);
     return res.redirect(303, destination("/panel/cliente", attempt));
   } catch (failure) {

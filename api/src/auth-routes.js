@@ -3,8 +3,9 @@ import { rateLimit } from "express-rate-limit";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
 import { allow, authenticate, clearSession, comparePassword, hashPassword, issueSession, publicUser } from "./security.js";
-import { login, passwordUpdate, profileUpdate, registration } from "./validation.js";
+import { login, passwordUpdate, profileUpdate, registration, text } from "./validation.js";
 import { oauth } from "./oauth-routes.js";
+import { photoInput, photoSummary, preparePhoto, savePhoto, sendPhoto } from "./private-photos.js";
 
 export const auth = Router();
 auth.use("/oauth", oauth);
@@ -38,13 +39,12 @@ auth.get("/me", authenticate, (req, res) => res.json(req.user));
 const client = allow("CLIENT");
 
 export async function readProfile(req, res) {
-  const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: { passwordHash: true } });
-  res.json({ ...req.user, hasLocalPassword: Boolean(account.passwordHash) });
-}
-
-export async function saveProfile(req, res) {
-  const data = parse(profileUpdate, req.body);
-  res.json(await db.user.update({ where: { id: req.user.id, role: req.user.role, active: true }, data, select: publicUser }));
+  const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: {
+    passwordHash: true, phone: true, address: true, photo: photoSummary, createdAt: true,
+    externalIdentities: { select: { provider: true } },
+  } });
+  const { passwordHash, externalIdentities, ...profile } = account;
+  res.json({ ...req.user, ...profile, hasLocalPassword: Boolean(passwordHash), providers: externalIdentities.map(({ provider }) => provider) });
 }
 
 export async function changePassword(req, res) {
@@ -61,7 +61,35 @@ export async function changePassword(req, res) {
 }
 
 auth.get("/profile", authenticate, client, readProfile);
+const profileDetails = profileUpdate.extend({
+  phone: text("Teléfono", 40).regex(/^[+\d() .-]+$/, "Escribe un teléfono válido.").nullish(),
+  address: text("Dirección", 250).nullish(),
+  image: photoInput,
+});
+const adminProfileDetails = profileDetails.omit({ address: true });
+
+export async function saveProfile(req, res) {
+  const { image, ...details } = parse(req.user.role === "ADMIN" ? adminProfileDetails : profileDetails, req.body);
+  const content = await preparePhoto(image);
+  const userId = req.user.id;
+  const profile = await db.$transaction(async (tx) => {
+    const user = await tx.user.update({
+      where: { id: userId, role: req.user.role, active: true },
+      data: { ...details, googlePhotoHandled: image === undefined ? undefined : true },
+      select: { ...publicUser, phone: true, address: true },
+    });
+    await savePhoto(tx, { userId }, content);
+    const photo = await tx.privatePhoto.findUnique({ where: { userId }, select: { updatedAt: true } });
+    return { ...user, photo };
+  });
+  res.json(profile);
+}
+
 auth.put("/profile", authenticate, client, saveProfile);
+
+auth.get("/profile/photo", authenticate, client, async (req, res) => {
+  sendPhoto(res, await db.privatePhoto.findUnique({ where: { userId: req.user.id }, select: { content: true } }));
+});
 auth.put("/password", authenticate, client, authLimiter, changePassword);
 
 auth.post("/logout", (_req, res) => {

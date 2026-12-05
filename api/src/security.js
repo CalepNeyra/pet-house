@@ -45,7 +45,7 @@ export async function authenticate(req, res, next) {
     throw new HttpError(401, "La sesión expiró. Vuelve a ingresar.");
   }
 
-  const user = await db.user.findUnique({ where: { id: subject }, select: publicUser });
+  const user = await db.user.findUnique({ where: { id: subject }, select: { ...publicUser, photo: { select: { updatedAt: true } } } });
   if (!user?.active) throw new HttpError(401, "La sesión ya no está disponible.");
   req.user = user;
   return next();

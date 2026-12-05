@@ -9,12 +9,7 @@ import { approximateAge, petSpecies } from "@/lib/pet-profile";
 import { Block, Empty } from "../panel-ui";
 import { ClinicalRecords, VaccineRecords } from "./care";
 import { PortalHeading, useClientPortal } from "./shell";
-import { ClientVisits, ConfirmAction, speciesIcons } from "./ui";
-
-function PetIcon({ pet }: { pet: Pet }) {
-  const Icon = speciesIcons[pet.species];
-  return <span className="portal-pet-icon"><Icon size={35} strokeWidth={1.65} aria-hidden="true" /></span>;
-}
+import { ClientVisits, ConfirmAction, PetThumbnail } from "./ui";
 
 function PetActions({ pet, choose }: { pet: Pet; choose: (pet: Pet) => void }) {
   if (!pet.active) return null;
@@ -57,7 +52,7 @@ export function ClientPets() {
     <PortalHeading title="Mis mascotas" description="Consulta los datos y el seguimiento de cada mascota." action={<Link className="button button-primary" href={portalPaths.addPet}><Plus size={18} aria-hidden="true" /> Añadir mascota</Link>} />
     {feedback}
     {pets.length ? <div className="portal-pet-grid">{pets.map((pet) => <article className="portal-pet-card" key={pet.id}>
-      <div className="portal-pet-card-top"><PetIcon pet={pet} /><PetActions pet={pet} choose={choose} /></div>
+      <div className="portal-pet-card-top"><PetThumbnail pet={pet} className="portal-pet-icon" size={35} /><PetActions pet={pet} choose={choose} /></div>
       <h2>{pet.name}</h2><p>{petSpecies(pet)}{pet.breed ? ` · ${pet.breed}` : ""}</p>
       <span className={pet.active ? "status status-completed" : "status"}>{pet.active ? "Activa" : "Archivada"}</span>
       <Link className="public-text-link" href={petPath(pet.id)}>Ver ficha <span className="sr-only">de {pet.name}</span></Link>
@@ -80,7 +75,7 @@ export function ClientPet({ petId }: { petId: string }) {
     <Link className="public-text-link" href={portalPaths.pets}>Volver a mis mascotas</Link>
     <PortalHeading title={pet.name} description={pet.active ? "Ficha de tu mascota" : "Mascota archivada"} action={<div className="portal-actions">{pet.active && <Link className="button button-primary" href={clientBookingPath(pet.id)}>Reservar cita</Link>}<PetActions pet={pet} choose={choose} /></div>} />
     {feedback}
-    <Block title="Datos generales"><div className="portal-pet-overview"><PetIcon pet={pet} /><dl className="portal-facts">
+    <Block title="Datos generales"><div className="portal-pet-overview"><PetThumbnail pet={pet} className="portal-pet-icon" size={35} /><dl className="portal-facts">
       <div><dt>Especie</dt><dd>{petSpecies(pet)}</dd></div><div><dt>Raza</dt><dd>{pet.breed || "Sin registrar"}</dd></div>
       <div><dt>{pet.approximateAgeMonths != null ? "Edad aproximada declarada" : "Nacimiento"}</dt><dd>{pet.birthDate ? showDate(pet.birthDate) : pet.approximateAgeMonths != null ? approximateAge(pet.approximateAgeMonths) : "Sin registrar"}</dd></div>
       <div><dt>Sexo</dt><dd>{pet.sex === "MALE" ? "Macho" : pet.sex === "FEMALE" ? "Hembra" : "Sin registrar"}</dd></div>

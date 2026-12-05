@@ -4,8 +4,9 @@ import { ClientHome, ClientAppointments, ClientClinical } from "@/components/cli
 import { ClientPets, ClientPet } from "@/components/client-portal/pets";
 import { PetForm } from "@/components/client-portal/pet-form";
 import { ClientProfile } from "@/components/client-portal/profile";
-import { readBookingIntent, type BookingQuery } from "@/lib/booking-intent";
+import { bookingAuthHref, readBookingIntent, type BookingQuery } from "@/lib/booking-intent";
 import { clientBookingPath } from "@/lib/client-portal";
+import { requirePortalRole } from "@/lib/server-session";
 
 export default async function Page({ params, searchParams }: {
   params: Promise<{ section?: string[] }>; searchParams: Promise<BookingQuery>;
@@ -13,14 +14,15 @@ export default async function Page({ params, searchParams }: {
   const { section = [] } = await params;
   const query = await searchParams;
   const [area, id, action] = section;
+  const booking = readBookingIntent(query) ?? (area === "citas" && id === "reservar" ? {} : null);
+  await requirePortalRole("CLIENT", bookingAuthHref("/ingresar", booking));
   if (!area) {
-    const booking = readBookingIntent(query);
     if (booking) redirect(clientBookingPath(undefined, booking.serviceId));
     return <ClientHome />;
   }
   if (area === "mascotas" && section.length <= 3) {
     if (!id) return <ClientPets />;
-    if (id === "nueva" && !action) return <PetForm booking={readBookingIntent(query)} />;
+    if (id === "nueva" && !action) return <PetForm booking={booking} />;
     if (id !== "nueva" && action === "editar") return <PetForm key={id} petId={id} />;
     if (!action) return <ClientPet petId={id} />;
   }

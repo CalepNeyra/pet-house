@@ -1,12 +1,13 @@
 "use client";
 
-import { BarChart3, CalendarDays, Clock3, Home, Inbox, PawPrint, Settings, Stethoscope, UserRound, Users, BriefcaseMedical } from "lucide-react";
+import { BarChart3, CalendarDays, CheckCircle2, CircleAlert, Clock3, Home, Inbox, PawPrint, Settings, Stethoscope, UserRound, Users, BriefcaseMedical, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, api, errorMessage, type User } from "@/lib/api";
 import { adminPath } from "@/lib/admin-portal";
 import { PortalLoading, PrivatePortal } from "../private-portal";
 import type { Run } from "../panel-ui";
+import { WorkspaceError } from "../workspace-controls";
 
 const sections = [
   ["Inicio", "", Home], ["Gestión de citas", "citas", CalendarDays], ["Veterinarios", "veterinarios", Stethoscope],
@@ -55,11 +56,11 @@ export function AdminPortal({ initialViewer, children }: { initialViewer: User; 
     viewer={viewer} signingOut={busy} logout={() => void run(async () => {
       await api("/auth/logout", "POST");
       router.replace("/ingresar");
-    }, "Sesión cerrada.")} className="admin-portal" sections={sections.map(([label, section, Icon]) => [label, adminPath(section), Icon])}>
+    }, "Sesión cerrada.")} className="admin-portal workspace" collapsible sections={sections.map(([label, section, Icon]) => [label, adminPath(section), Icon])}>
     <context.Provider value={{ run, busy, report, revision, updateViewer }}>
-      {error && <p className="feedback error" role="alert">{error}</p>}
-      {notice && <p className="feedback success" role="status">{notice}</p>}
-      {children}
+      {error && <div className="feedback error workspace-alert" role="alert"><CircleAlert size={17} aria-hidden="true" /><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="Cerrar aviso"><X size={17} /></button></div>}
+      {notice && <div className="feedback success workspace-alert" role="status"><CheckCircle2 size={17} aria-hidden="true" /><p>{notice}</p><button type="button" onClick={() => setNotice("")} aria-label="Cerrar confirmación"><X size={17} /></button></div>}
+      <WorkspaceError.Provider value={error}>{children}</WorkspaceError.Provider>
     </context.Provider>
   </PrivatePortal>;
 }

@@ -5,7 +5,7 @@ export function adminPath(section: string) { return section ? adminHome + "/" + 
 
 export type AdminService = Service & { durationMinutes: number };
 export type AdminVisit = Appointment & { durationMinutes: number; service: { id: string; name: string } };
-export type AdminPet = Pick<Pet, "id" | "name" | "species" | "breed" | "otherSpecies" | "active"> & { owner: { id: string; name: string; email: string } };
+export type AdminPet = Pick<Pet, "id" | "name" | "species" | "breed" | "otherSpecies" | "active" | "photo"> & { owner: { id: string; name: string; email: string } };
 export type Page<T> = { items: T[]; page: number; total: number; pageSize: number };
 export type Activity = Record<Appointment["status"], number> & { day: string };
 export type Report = { activity: Activity[]; totals: Omit<Activity, "day">; services: { name: string; count: number }[] };

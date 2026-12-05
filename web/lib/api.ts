@@ -1,13 +1,14 @@
 export type Role = "ADMIN" | "VET" | "CLIENT";
-export type User = { id: string; name: string; email: string; role: Role; active: boolean };
+export type PhotoRef = { updatedAt: string };
+export type User = { id: string; name: string; email: string; role: Role; active: boolean; photo?: PhotoRef | null };
 export type Vet = { id: string; specialty: string; user: { name: string } };
-export type AdminUser = User & { vet?: { id: string; specialty: string } | null };
+export type AdminUser = User & { phone?: string | null; vet?: { id: string; specialty: string } | null };
 export const species = ["DOG", "CAT", "RABBIT", "BIRD", "RODENT", "OTHER"] as const;
 export type Species = (typeof species)[number];
 export type Pet = {
   id: string; name: string; species: Species; breed: string | null; birthDate: string | null; active: boolean;
   otherSpecies?: string | null; sex?: "MALE" | "FEMALE" | null; approximateAgeMonths?: number | null;
-  weightKg?: number | null; sterilized?: boolean | null; ownerNotes?: string | null; owner?: { name: string };
+  weightKg?: number | null; sterilized?: boolean | null; ownerNotes?: string | null; owner?: { name: string }; photo?: PhotoRef | null;
 };
 export type Service = { id: string; name: string; description: string; priceCents: number; active: boolean };
 export type PublicService = Service & { durationMinutes: number };
@@ -16,7 +17,7 @@ export type Vaccine = { id: string; name: string; batch: string; appliedOn: stri
 export type Clinical = { id: string; diagnosis: string; treatment: string; instructions?: string | null; notes?: string | null; published?: boolean; updatedAt: string; vaccinations: Vaccine[] };
 export type Appointment = {
   id: string; status: "BOOKED" | "CANCELLED" | "COMPLETED"; reason: string;
-  pet: Pick<Pet, "id" | "name" | "species"> & { owner: { name: string } };
+  pet: Pick<Pet, "id" | "name" | "species" | "photo"> & { owner: { name: string } };
   service: { name: string };
   slot: Pick<Slot, "startsAt" | "vet">;
   record?: Clinical | null;

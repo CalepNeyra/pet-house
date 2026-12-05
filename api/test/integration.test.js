@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { app } from "../src/app.js";
 import { db } from "../src/db.js";
 import { hashPassword } from "../src/security.js";
+import sharp from "sharp";
 import { limaDay, limaStart } from "../src/scheduling.js";
 
 const key = randomUUID().slice(0, 8);
@@ -418,4 +419,79 @@ test("recibe consultas reales, deduplica y limita envíos, y protege la bandeja 
   } finally {
     await db.contactInquiry.deleteMany({ where: { email } });
   }
+});
+
+test("normaliza fotos privadas y protege perfil y mascotas de otros clientes", async () => {
+  await register("photo-other");
+  const picture = (await sharp({ create: { width: 1400, height: 900, channels: 3, background: "#42654e" } }).png().toBuffer()).toString("base64");
+  const imageResponse = (path, actor) => fetch(target(path), { headers: actor ? { cookie: cookies[actor] } : {} });
+  const profilePath = "/auth/profile";
+  const profileImage = profilePath + "/photo";
+  const details = { name: "Cliente con foto", phone: "+51 987 654 321", address: "Dirección de prueba", image: picture };
+  assert.equal((await imageResponse(profileImage)).status, 401);
+  assert.equal((await imageResponse(profileImage, "vet")).status, 403);
+  const saved = await call(profilePath, "PUT", details, "client");
+  assert.equal(saved.status, 200);
+  assert.equal(saved.json.phone, details.phone);
+  assert.equal(saved.json.address, details.address);
+  assert.ok(saved.json.photo.updatedAt);
+  assert.deepEqual(Object.keys(saved.json.photo), ["updatedAt"]);
+  const avatar = await imageResponse(profileImage, "client");
+  assert.equal(avatar.status, 200);
+  assert.match(avatar.headers.get("content-type"), /image\/webp/);
+  assert.match(avatar.headers.get("cache-control"), /no-store/);
+  const metadata = await sharp(Buffer.from(await avatar.arrayBuffer())).metadata();
+  assert.equal(metadata.width, 900);
+  assert.equal(metadata.format, "webp");
+  assert.equal((await imageResponse(profileImage, "photo-other")).status, 404);
+  assert.equal((await call(profilePath, "PUT", { ...details, name: "Sin guardar", image: Buffer.from("texto").toString("base64") }, "client")).status, 400);
+  assert.equal((await call(profilePath, "GET", undefined, "client")).json.name, details.name);
+  await call(profilePath, "PUT", { name: details.name, image: null }, "client");
+  assert.equal((await imageResponse(profileImage, "client")).status, 404);
+
+  const petDetails = { name: "Foto de prueba", species: "CAT", image: picture };
+  const created = await call("/pets", "POST", petDetails, "client");
+  assert.equal(created.status, 201);
+  assert.ok(created.json.photo.updatedAt);
+  const petPath = "/pets/" + created.json.id;
+  assert.equal((await imageResponse(petPath + "/photo", "client")).status, 200);
+  assert.equal((await imageResponse("/admin" + petPath + "/photo", "admin")).status, 200);
+  assert.equal((await imageResponse("/admin" + petPath + "/photo", "client")).status, 403);
+  const catalog = await call("/admin/pets?species=CAT&active=true", "GET", undefined, "admin");
+  assert.ok(catalog.json.items.some(({ id, photo }) => id === created.json.id && photo.updatedAt));
+  assert.equal((await imageResponse(petPath + "/photo", "photo-other")).status, 404);
+  assert.equal((await imageResponse(petPath + "/photo", "vet")).status, 404);
+  assert.equal((await call(petPath, "PUT", { ...petDetails, image: null }, "photo-other")).status, 404);
+  assert.equal((await call(petPath, "PUT", { ...petDetails, image: null }, "client")).json.photo, null);
+  assert.equal((await imageResponse(petPath + "/photo", "client")).status, 404);
+
+  const adminPhoto = "/admin/users/" + admin.id + "/photo";
+  const adminSettings = { name: "Administración actualizada", phone: "+51 987 654 300", image: picture };
+  assert.equal((await call("/admin/profile", "PUT", { ...adminSettings, role: "CLIENT" }, "admin")).status, 400);
+  assert.equal((await call("/admin/profile", "PUT", { ...adminSettings, email: "nuevo@example.test" }, "admin")).status, 400);
+  assert.equal((await call("/admin/profile", "PUT", adminSettings, "client")).status, 403);
+  const savedAdmin = await call("/admin/profile", "PUT", adminSettings, "admin");
+  assert.equal(savedAdmin.status, 200);
+  assert.equal(savedAdmin.json.role, "ADMIN");
+  assert.equal(savedAdmin.json.email, admin.email);
+  assert.ok(savedAdmin.json.photo.updatedAt);
+  const account = (await call("/admin/profile", "GET", undefined, "admin")).json;
+  assert.equal(account.phone, adminSettings.phone);
+  assert.ok(account.createdAt);
+  assert.equal((await imageResponse(adminPhoto, "admin")).status, 200);
+  assert.equal((await imageResponse(adminPhoto, "vet")).status, 403);
+  await call("/admin/profile", "PUT", { name: adminSettings.name, image: null }, "admin");
+  assert.equal((await imageResponse(adminPhoto, "admin")).status, 404);
+
+  const vetPhoto = "/vet/profile/photo";
+  assert.equal((await call(vetPhoto, "PUT", { image: picture, specialty: "Ajena" }, "vet")).status, 400);
+  assert.equal((await call(vetPhoto, "PUT", { image: picture }, "admin")).status, 403);
+  assert.equal((await call(vetPhoto, "PUT", { image: picture }, "client")).status, 403);
+  const savedVet = await call(vetPhoto, "PUT", { image: picture }, "vet");
+  assert.equal(savedVet.status, 200);
+  assert.ok(savedVet.json.photo.updatedAt);
+  assert.equal((await imageResponse(vetPhoto, "vet")).status, 200);
+  assert.equal((await imageResponse(vetPhoto, "vettwo")).status, 404);
+  assert.equal((await call(vetPhoto, "PUT", { image: null }, "vet")).status, 200);
+  assert.equal((await imageResponse(vetPhoto, "vet")).status, 404);
 });

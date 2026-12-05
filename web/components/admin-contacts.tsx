@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, api, errorMessage, showDateTime } from "@/lib/api";
 import { contactStatuses, contactTopics, statusLabels, topicLabels, type ContactStatus, type Inquiry, type InquiryDetail } from "@/lib/contact";
 import { Block, Empty, field } from "./panel-ui";
+import { AdminDialog, AdminSelect, SearchBox, allOption, Cell, DataTable } from "./workspace-controls";
 
 type Inbox = { items: Inquiry[]; total: number; page: number; pageSize: number };
 
@@ -67,22 +68,23 @@ export function AdminContacts() {
     finally { setSaving(false); }
   }
 
-  return <div className="panel-columns">
+  return <>
     <Block title="Bandeja de consultas" description="Búsqueda por nombre, correo o contenido del mensaje.">
-      <form className="stack-form" onSubmit={search}>
-        <label>Buscar<input name="q" maxLength={100} type="search" /></label>
-        <label>Estado<select name="status"><option value="">Todos los estados</option>{contactStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
-        <label>Motivo<select name="topic"><option value="">Todos los motivos</option>{contactTopics.map((topic) => <option key={topic} value={topic}>{topicLabels[topic]}</option>)}</select></label>
+      <form className="workspace-filterbar" onSubmit={search}>
+        <SearchBox label="Buscar" placeholder="Nombre, correo o mensaje" />
+        <AdminSelect label="Estado" name="status" options={[allOption("Todos los estados"), ...contactStatuses.map((value) => ({ value, label: statusLabels[value] }))]} />
+        <AdminSelect label="Motivo" name="topic" options={[allOption("Todos los motivos"), ...contactTopics.map((value) => ({ value, label: topicLabels[value] }))]} />
         <button className="button button-outline" type="submit">Aplicar filtros</button>
       </form>
       {listError ? <p className="feedback error mt-4" role="alert">{listError} <button type="button" className="button button-outline button-small" onClick={() => refresh(revision + 1)}>Reintentar</button></p> : !inbox ? <p className="mt-4" role="status">Cargando consultas…</p> : <div className="mt-4">
-        {inbox.items.length ? <ul className="item-list">{inbox.items.map((item) => <li className="item-row" key={item.id}>
-          <div className="item-main"><strong>{item.name} · {topicLabels[item.topic]}</strong><span>{showDateTime(item.receivedAt)} · {statusLabels[item.status]}</span></div>
-          <button type="button" className="button button-outline button-small" aria-pressed={selected === item.id} disabled={saving} onClick={() => {
-            if (selected === item.id) return;
+        {inbox.items.length ? <DataTable label="Consultas recibidas" headers={["Remitente", "Motivo", "Recepción", "Estado", "Acciones"]}>{inbox.items.map((item) => <tr key={item.id}>
+          <Cell label="Remitente"><strong>{item.name}</strong></Cell><Cell label="Motivo">{topicLabels[item.topic]}</Cell>
+          <Cell label="Recepción"><time dateTime={item.receivedAt}>{showDateTime(item.receivedAt)}</time></Cell>
+          <Cell label="Estado"><span className={"status " + (item.status === "RESOLVED" ? "status-completed" : item.status === "IN_REVIEW" ? "status-booked" : "")}>{statusLabels[item.status]}</span></Cell>
+          <Cell label="Acciones"><button type="button" className="button button-outline button-small" onClick={() => {
             setDetail(undefined); setDetailError(""); setNotice(""); setSelected(item.id);
-          }}>Ver detalle</button>
-        </li>)}</ul> : <Empty>No hay consultas para los filtros elegidos.</Empty>}
+          }}>Abrir</button></Cell>
+        </tr>)}</DataTable> : <Empty>No hay consultas para los filtros elegidos.</Empty>}
         {inbox.total > inbox.pageSize && <div className="row-actions mt-4">
           <button type="button" className="button button-outline button-small" disabled={page === 1} onClick={() => { setInbox(undefined); setPage(page - 1); }}>Anterior</button>
           <span>Página {page} de {Math.ceil(inbox.total / inbox.pageSize)}</span>
@@ -90,7 +92,7 @@ export function AdminContacts() {
         </div>}
       </div>}
     </Block>
-    <Block title="Detalle de la consulta">
+    {selected && <AdminDialog title="Detalle de la consulta" close={() => setSelected("")} busy={saving}>
       {detailError && <p className="feedback error" role="alert">{detailError} {!detail && <button className="button button-outline button-small" type="button" onClick={() => { setDetailError(""); refresh(revision + 1); }}>Reintentar</button>}</p>}
       {notice && <p className="feedback success" role="status">{notice}</p>}
       {!selected ? <Empty>Elige una consulta para revisar el mensaje.</Empty> : !detail ? !detailError && <p role="status">Cargando mensaje…</p> : <>
@@ -101,10 +103,10 @@ export function AdminContacts() {
           <div><dt>Mensaje</dt><dd className="whitespace-pre-wrap">{detail.message}</dd></div>
         </dl>
         <form key={`${detail.id}-${detail.status}`} className="stack-form mt-4" onSubmit={updateStatus}>
-          <label>Estado<select name="status" defaultValue={detail.status} disabled={saving}>{contactStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
+          <AdminSelect label="Estado" name="status" initial={detail.status} options={contactStatuses.map((value) => ({ value, label: statusLabels[value] }))} />
           <button type="submit" className="button button-primary" disabled={saving}>{saving ? "Guardando…" : "Guardar estado"}</button>
         </form>
       </>}
-    </Block>
-  </div>;
+    </AdminDialog>}
+  </>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, ClipboardPlus, PawPrint, Syringe } from "lucide-react";
+import { ArrowRight, CalendarDays, PawPrint, Syringe } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { petSpecies } from "@/lib/pet-profile";
 import { Block, Empty, Status } from "../panel-ui";
 import { PortalSelect } from "./fields";
 import { PortalHeading, useClientPortal } from "./shell";
-import { ClientVisits, ConfirmAction, speciesIcons } from "./ui";
+import { ClientVisits, ConfirmAction, PetThumbnail } from "./ui";
 
 const limaDate = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", dateStyle: "long" });
 const limaTime = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", timeStyle: "short" });
@@ -37,15 +37,14 @@ export function ClientHome() {
     <div className="portal-columns">
       <Block title="Próxima atención" description="Horario de Lima, Perú.">
         {next && startsAt ? <div className="portal-next-visit">
-          <div><h3>{next.pet.name} · {next.service.name}</h3><Status status={next.status} /></div>
+          <div><div className="portal-record-label"><PetThumbnail pet={next.pet} className="row-icon" /><h3>{next.pet.name} · {next.service.name}</h3></div><Status status={next.status} /></div>
           <dl className="portal-facts"><div><dt>Fecha</dt><dd>{limaDate.format(startsAt)}</dd></div><div><dt>Hora</dt><dd>{limaTime.format(startsAt)}</dd></div><div><dt>Veterinario</dt><dd>{next.slot.vet.user.name}</dd></div></dl>
         </div> : <Empty>Por ahora no tienes una cita próxima.</Empty>}
         <Link className="public-text-link" href={portalPaths.appointments}>Ver mis citas <ArrowRight size={16} aria-hidden="true" /></Link>
       </Block>
       <Block title="Mis mascotas">
         {active.length ? <ul className="portal-quick-list portal-pet-previews">{active.slice(0, 4).map((pet) => {
-          const Icon = speciesIcons[pet.species];
-          return <li key={pet.id}><Link className="portal-nav-item" href={petPath(pet.id)}><span className="portal-highlight-icon"><Icon size={22} aria-hidden="true" /></span><span><strong>{pet.name}</strong><small>{petSpecies(pet)}{pet.breed ? ` · ${pet.breed}` : ""}</small></span><ArrowRight size={16} aria-hidden="true" /></Link></li>;
+          return <li key={pet.id}><Link className="portal-nav-item" href={petPath(pet.id)}><PetThumbnail pet={pet} className="portal-highlight-icon" /><span><strong>{pet.name}</strong><small>{petSpecies(pet)}{pet.breed ? ` · ${pet.breed}` : ""}</small></span><ArrowRight size={16} aria-hidden="true" /></Link></li>;
         })}</ul> : <Empty>Añade una mascota activa para reservar.</Empty>}
         <div className="portal-actions"><Link href={portalPaths.addPet} className="button button-outline">Añadir mascota</Link><Link href={portalPaths.pets} className="public-text-link">Ver mis mascotas</Link></div>
       </Block>
@@ -106,7 +105,7 @@ export function ClinicalRecords({ visits }: { visits: Appointment[] }) {
   const sorted = newestVisits(visits.filter((visit) => visit.record));
   if (!sorted.length) return <Empty>Todavía no hay registros clínicos publicados para esta vista.</Empty>;
   return <div className="portal-records">{sorted.map(({ id, pet, service, slot, record }) => record && <article key={id} className="panel-block">
-    <div className="portal-record-label"><span className="row-icon"><ClipboardPlus size={19} aria-hidden="true" /></span><div><h3>{pet.name} · {service.name}</h3><p className="portal-visit-meta"><time dateTime={slot.startsAt}>{showDateTime(slot.startsAt)}</time><span>{slot.vet.user.name}</span></p></div></div>
+    <div className="portal-record-label"><PetThumbnail pet={pet} className="row-icon" size={19} /><div><h3>{pet.name} · {service.name}</h3><p className="portal-visit-meta"><time dateTime={slot.startsAt}>{showDateTime(slot.startsAt)}</time><span>{slot.vet.user.name}</span></p></div></div>
     <dl className="portal-facts"><div><dt>Diagnóstico</dt><dd>{record.diagnosis}</dd></div><div><dt>Tratamiento</dt><dd>{record.treatment}</dd></div>{record.instructions && <div><dt>Indicaciones</dt><dd>{record.instructions}</dd></div>}</dl>
   </article>)}</div>;
 }

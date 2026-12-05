@@ -7,7 +7,7 @@ export const liveStatuses = ["BOOKED", "COMPLETED"];
 export const isolation = { isolationLevel: "Serializable" };
 export const vetSummary = { id: true, specialty: true, user: { select: { name: true } } };
 export const appointmentDetails = {
-  pet: { select: { id: true, name: true, species: true, owner: { select: { name: true } } } },
+  pet: { select: { id: true, name: true, species: true, photo: { select: { updatedAt: true } }, owner: { select: { name: true } } } },
   service: { select: { id: true, name: true } },
   slot: { select: { id: true, startsAt: true, vet: { select: vetSummary } } },
 };

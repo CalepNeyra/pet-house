@@ -1,0 +1,30 @@
+.error-page { min-height: 100svh; background: linear-gradient(180deg, #fff 12%, var(--paper) 100%); color: var(--ink); }
+.error-header { background: #fff; border-bottom: 1px solid var(--stroke); }
+.error-header > div { display: flex; min-height: 72px; align-items: center; }
+.error-layout { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: clamp(26px, 5.2vw, 82px); min-height: min(740px, calc(100svh - 72px)); align-items: center; padding-block: clamp(32px, 6vw, 84px); }
+.error-copy { min-width: 0; }
+.error-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--green-hover); font-size: .94rem; font-weight: 730; }
+.error-kicker strong { padding: 4px 11px; border-radius: 6px; background: var(--mint); font-variant-numeric: tabular-nums; }
+.error-copy h1 { max-width: 15ch; margin: 0; color: var(--deep); font-size: clamp(2.2rem, 5vw, 4.65rem); letter-spacing: -.055em; line-height: 1.04; }
+.error-description { max-width: 42ch; margin-top: 18px; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.18rem); }
+.error-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
+.error-actions .button { min-height: 46px; white-space: normal; text-align: center; }
+.error-actions .button svg { flex: none; }
+.error-photo { min-width: 0; width: 100%; max-width: 554px; justify-self: end; padding: clamp(6px, 1.3vw, 16px); background: var(--mint); border: 1px solid var(--stroke); border-radius: 26px 26px 65px 26px; }
+.error-photo img { display: block; width: 100%; height: auto; background: #fff; border-radius: 18px 18px 53px 18px; }
+.error-symbol { display: grid; place-items: center; width: min(100%, 320px); aspect-ratio: 1; justify-self: center; border: 1px solid var(--stroke); border-radius: 45%; background: var(--mint); color: var(--green); }
+.error-page-embedded { min-height: 0; background: transparent; }
+.error-page-embedded .error-layout { width: 100%; min-height: 0; padding-block: 28px; }
+.error-page-embedded .error-copy h1 { font-size: clamp(2rem, 4vw, 3.7rem); }
+@media (max-width: 720px) {
+  .error-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 24px; }
+  .error-header > div { min-height: 62px; }
+  .error-photo { justify-self: start; max-width: 420px; }
+  .error-symbol { justify-self: start; max-width: 165px; }
+}
+@media (max-width: 410px) { .error-actions > .button { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .error-copy { animation: error-enter .34s ease-out both; }
+  .error-photo, .error-symbol { animation: error-enter .43s .04s ease-out both; }
+  @keyframes error-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+}

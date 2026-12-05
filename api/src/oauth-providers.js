@@ -99,6 +99,7 @@ async function oidcIdentity(provider, token, nonce) {
       (provider.name === "microsoft" && profile.tid !== microsoftTenant)) throw new Error("Identidad inválida.");
   return {
     subject: profileId.parse(profile.sub), name: profile.name,
+    picture: provider.name === "google" ? profile.picture : undefined,
     email: provider.name !== "google" || profile.email_verified === true ? normalizeEmail(profile.email) : null,
   };
 }

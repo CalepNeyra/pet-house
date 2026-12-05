@@ -1,9 +1,11 @@
 import { Router } from "express";
+import { z } from "zod";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
 import { allow } from "./security.js";
 import { availabilityQuery, booking, id, pet, publication, record, vaccination } from "./validation.js";
 import { appointmentDetails, availableSlots, isolation, requireSlot } from "./scheduling.js";
+import { photoInput, photoSummary, preparePhoto, savePhoto, sendPhoto } from "./private-photos.js";
 
 export const care = Router();
 const client = allow("CLIENT");
@@ -31,9 +33,25 @@ async function scopedAppointment(tx, appointmentId, user) {
 }
 
 care.get("/vet/profile", vet, async (req, res) => {
-  const profile = await db.vetProfile.findUnique({ where: { userId: req.user.id }, select: { specialty: true } });
+  const profile = await db.vetProfile.findUnique({ where: { userId: req.user.id }, select: { specialty: true, user: { select: { passwordHash: true, createdAt: true } } } });
   if (!profile) throw new HttpError(404, "Tu cuenta no tiene un perfil veterinario autorizado.");
-  res.json({ ...req.user, specialty: profile.specialty });
+  res.json({ ...req.user, specialty: profile.specialty, hasLocalPassword: Boolean(profile.user.passwordHash), createdAt: profile.user.createdAt });
+});
+
+care.get("/vet/profile/photo", vet, async (req, res) => {
+  sendPhoto(res, await db.privatePhoto.findUnique({ where: { userId: req.user.id }, select: { content: true } }));
+});
+
+care.put("/vet/profile/photo", vet, async (req, res) => {
+  const { image } = parse(z.strictObject({ image: photoInput.refine((value) => value !== undefined, "Selecciona el cambio de fotografía.") }), req.body);
+  const content = await preparePhoto(image);
+  const userId = req.user.id;
+  const photo = await db.$transaction(async (tx) => {
+    if (!await tx.vetProfile.findUnique({ where: { userId }, select: { id: true } })) throw new HttpError(404, "Perfil veterinario no encontrado.");
+    await savePhoto(tx, { userId }, content);
+    return tx.privatePhoto.findUnique({ where: { userId }, select: { updatedAt: true } });
+  });
+  res.json({ photo });
 });
 
 care.get("/pets", allow("CLIENT", "VET"), async (req, res) => {
@@ -41,22 +59,39 @@ care.get("/pets", allow("CLIENT", "VET"), async (req, res) => {
     ? { ownerId: req.user.id }
     : { appointments: { some: { status: { not: "CANCELLED" }, ...appointmentScope(req.user) } } };
   res.json(await db.pet.findMany({ where, orderBy: [{ active: "desc" }, { name: "asc" }],
-    include: { owner: { select: { name: true } } },
+    include: { owner: { select: { name: true } }, photo: photoSummary },
   }));
 });
 
 care.post("/pets", client, async (req, res) => {
-  const data = parse(pet, req.body);
-  res.status(201).json(await db.pet.create({ data: { ...data, ownerId: req.user.id } }));
+  const { image, ...data } = parse(pet, req.body);
+  const content = await preparePhoto(image);
+  const saved = await db.pet.create({
+    data: { ...data, ownerId: req.user.id, ...(content ? { photo: { create: { content } } } : {}) },
+    include: { photo: photoSummary },
+  });
+  res.status(201).json(saved);
 });
 
 care.put("/pets/:id", client, async (req, res) => {
-  const data = parse(pet, req.body);
+  const petId = parse(id, req.params.id);
+  const { image, ...data } = parse(pet, req.body);
   if (data.species !== "OTHER") data.otherSpecies = null;
   if (data.birthDate) data.approximateAgeMonths = null;
-  res.json(await db.pet.update({
-    where: { id: parse(id, req.params.id), ownerId: req.user.id, active: true }, data,
-  }));
+  const content = await preparePhoto(image);
+  const saved = await db.$transaction(async (tx) => {
+    const updated = await tx.pet.update({ where: { id: petId, ownerId: req.user.id, active: true }, data });
+    await savePhoto(tx, { petId }, content);
+    return { ...updated, photo: await tx.privatePhoto.findUnique({ where: { petId }, select: { updatedAt: true } }) };
+  });
+  res.json(saved);
+});
+
+care.get("/pets/:id/photo", allow("CLIENT", "VET"), async (req, res) => {
+  const petId = parse(id, req.params.id);
+  const where = req.user.role === "CLIENT" ? { ownerId: req.user.id }
+    : { appointments: { some: { status: { not: "CANCELLED" }, ...appointmentScope(req.user) } } };
+  sendPhoto(res, await db.privatePhoto.findFirst({ where: { petId, pet: where }, select: { content: true } }));
 });
 
 care.delete("/pets/:id", client, async (req, res) => {

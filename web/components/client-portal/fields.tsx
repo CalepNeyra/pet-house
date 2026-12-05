@@ -41,7 +41,7 @@ export function PortalSelect({ label, value, options, onChange, placeholder = "S
     if (!event.currentTarget.contains(event.relatedTarget)) setIndex(null);
   }}>
     <span className="portal-field-label" id={id + "-label"}>{label}</span>
-    <button type="button" className="portal-control" ref={trigger} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id + "-list" : undefined} aria-labelledby={id + "-label " + id + "-value"} aria-invalid={Boolean(error)} aria-describedby={error ? id + "-error" : undefined} onClick={() => setIndex(open ? null : Math.max(selected, 0))}>
+    <button type="button" className="portal-control" ref={trigger} disabled={!options.length} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id + "-list" : undefined} aria-labelledby={id + "-label " + id + "-value"} aria-invalid={Boolean(error)} aria-describedby={error ? id + "-error" : undefined} onClick={() => setIndex(open ? null : Math.max(selected, 0))}>
       <span id={id + "-value"}>{options[selected]?.label ?? placeholder}</span><ChevronDown size={17} aria-hidden="true" />
     </button>
     {open && <ul id={id + "-list"} ref={list} className="portal-options" role="listbox" aria-labelledby={id + "-label"}>
@@ -101,6 +101,7 @@ export function PortalCalendar({ label, value, onChange, min, max, today, allowe
   const trigger = useRef<HTMLButtonElement>(null);
   const keyboardDate = useRef(false);
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<{ width: number; insetInlineStart: number }>();
   const [cursor, setCursor] = useState(value || allowedDates?.[0] || (today >= min && today <= max ? today : min));
   const currentDay = cursor < min ? min : cursor > max ? max : cursor;
   const visible = inline || open;
@@ -119,8 +120,10 @@ export function PortalCalendar({ label, value, onChange, min, max, today, allowe
   useEffect(() => {
     if (!open) return;
     function outside(event: PointerEvent) { if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false); }
+    function resized() { setOpen(false); }
     document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    window.addEventListener("resize", resized);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", resized); };
   }, [open]);
 
   useEffect(() => {
@@ -153,10 +156,19 @@ export function PortalCalendar({ label, value, onChange, min, max, today, allowe
       if (!open) {
         const startDate = value || allowedDates?.[0] || (today >= min && today <= max ? today : min);
         setCursor(startDate < min ? min : startDate > max ? max : startDate);
+        const anchor = root.current;
+        if (anchor?.closest(".workspace")) {
+          const dialog = anchor.closest("dialog")?.getBoundingClientRect();
+          const left = dialog ? dialog.left + 13 : 14;
+          const right = dialog ? dialog.right - 13 : window.innerWidth - 14;
+          const width = Math.min(325, right - left);
+          const x = anchor.getBoundingClientRect().left;
+          setPlacement({ width, insetInlineStart: Math.max(left, Math.min(x, right - width)) - x });
+        }
       }
       setOpen(!open);
     }}><span id={id + "-value"}>{value ? showDate(value) : "Elegir fecha"}</span><CalendarDays size={18} aria-hidden="true" /></button>}
-    {visible && <div id={id + "-calendar"} className="portal-calendar-popup" role="group" aria-labelledby={id + "-label"}>
+    {visible && <div id={id + "-calendar"} className="portal-calendar-popup" style={inline ? undefined : placement} role="group" aria-labelledby={id + "-label"}>
       <div className="portal-calendar-nav">
         <button type="button" className="portal-icon-button" aria-label="Mes anterior" disabled={offset <= 0} onClick={() => changeMonth(year, month - 1)}><ChevronLeft size={18} /></button>
         <PortalSelect label="Mes" value={String(month)} options={monthOptions} onChange={(value) => changeMonth(year, Number(value))} />

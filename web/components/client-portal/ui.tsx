@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Bird, CalendarDays, Cat, Dog, PawPrint, Rabbit, Rat } from "lucide-react";
+import { Bird, Cat, Dog, PawPrint, Rabbit, Rat } from "lucide-react";
 import { canCancelVisit } from "@/lib/client-portal";
-import { showDateTime, type Appointment } from "@/lib/api";
+import { showDateTime, type Appointment, type Pet } from "@/lib/api";
 import { Empty, Status } from "../panel-ui";
+import { PrivatePicture, photoUrl } from "./photos";
 
 export const speciesIcons = { DOG: Dog, CAT: Cat, RABBIT: Rabbit, BIRD: Bird, RODENT: Rat, OTHER: PawPrint };
+
+export function PetThumbnail({ pet, className, size = 22, admin = false }: { pet: Pick<Pet, "id" | "species" | "photo">; className: string; size?: number; admin?: boolean }) {
+  const Icon = speciesIcons[pet.species];
+  return <span className={className + " portal-pet-thumbnail"} aria-hidden="true"><PrivatePicture
+    src={photoUrl((admin ? "/admin" : "") + "/pets/" + encodeURIComponent(pet.id) + "/photo", pet.photo)}
+    fallback={<Icon size={size} strokeWidth={1.7} />} /></span>;
+}
 
 export function ConfirmAction({ title, text, action, close, confirm, busy }: { title: string; text: string; action: string; close: () => void; confirm: () => void; busy: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,7 +34,7 @@ export function ClientVisits({ visits, cancel }: { visits: Appointment[]; cancel
   return <ul className="portal-visits">{visits.map((visit) => {
     const pastReserved = visit.status === "BOOKED" && Date.parse(visit.slot.startsAt) <= now;
     return <li key={visit.id}>
-      <div className="portal-visit-main"><span className="row-icon"><CalendarDays size={19} aria-hidden="true" /></span><div><h3>{visit.pet.name} · {visit.service.name}</h3><p className="portal-visit-meta"><time dateTime={visit.slot.startsAt}>{showDateTime(visit.slot.startsAt)}</time><span>{visit.slot.vet.user.name}</span></p></div></div>
+      <div className="portal-visit-main"><PetThumbnail pet={visit.pet} className="row-icon" size={19} /><div><h3>{visit.pet.name} · {visit.service.name}</h3><p className="portal-visit-meta"><time dateTime={visit.slot.startsAt}>{showDateTime(visit.slot.startsAt)}</time><span>{visit.slot.vet.user.name}</span></p></div></div>
       {pastReserved ? <span className="status">Pendiente de cierre</span> : <Status status={visit.status} />}
       {cancel && canCancelVisit(visit, now) && <button type="button" className="button button-outline button-small" onClick={() => cancel(visit)}>Cancelar cita</button>}
     </li>;

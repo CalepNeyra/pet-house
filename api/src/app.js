@@ -10,6 +10,7 @@ import { admin } from "./admin-routes.js";
 import { auth } from "./auth-routes.js";
 import { care } from "./care-routes.js";
 import { contact } from "./contact-routes.js";
+import { photoJsonLimit } from "./private-photos.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -26,7 +27,14 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: [...config.origins], credentials: true }));
-app.use(express.json({ limit: "24kb" }));
+const smallJson = express.json({ limit: "24kb" });
+const photoJson = express.json({ limit: photoJsonLimit });
+app.use((req, res, next) => {
+  const path = req.path.replace(/\/$/, "");
+  const savingPhoto = (req.method === "PUT" && (path === "/auth/profile" || path === "/admin/profile" || path === "/vet/profile/photo" || /^\/pets\/[^/]+$/.test(path))) ||
+    (req.method === "POST" && path === "/pets");
+  return (savingPhoto ? photoJson : smallJson)(req, res, next);
+});
 
 app.get("/health", async (_req, res) => {
   try {

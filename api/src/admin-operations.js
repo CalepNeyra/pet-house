@@ -2,7 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
-import { id, text } from "./validation.js";
+import { id, species, text } from "./validation.js";
+import { photoSummary, sendPhoto } from "./private-photos.js";
 import { appointmentDetails, availableSlots, dayMs, limaDay, limaStart, requireSlot, isolation } from "./scheduling.js";
 
 export const operations = Router();
@@ -12,7 +13,7 @@ const search = z.string().trim().max(100).optional();
 const pageField = z.coerce.number().int().min(1).max(10000).default(1);
 const pageSize = 20;
 const petSummary = {
-  id: true, name: true, species: true, breed: true, otherSpecies: true, active: true,
+  id: true, name: true, species: true, breed: true, otherSpecies: true, active: true, photo: photoSummary,
   owner: { select: { id: true, name: true, email: true } },
 };
 const queryDates = { from: date.optional(), to: date.optional() };
@@ -64,10 +65,11 @@ operations.put("/appointments/:id/assignment", async (req, res) => {
 });
 
 operations.get("/pets", async (req, res) => {
-  const { q, ownerId, page } = parse(z.strictObject({ q: search, ownerId: id.optional(), page: pageField }), req.query);
+  const filters = z.strictObject({ q: search, ownerId: id.optional(), page: pageField, species: z.enum(species).optional(), active: z.enum(["true", "false"]).optional() });
+  const { q, ownerId, page, species: kind, active } = parse(filters, req.query);
   const term = { contains: q, mode: "insensitive" };
   const where = {
-    ownerId,
+    ownerId, species: kind, active: active === undefined ? undefined : active === "true",
     OR: q ? [{ name: term }, { owner: { name: term } }, { owner: { email: term } }] : undefined,
   };
   const [items, total] = await Promise.all([
@@ -75,6 +77,11 @@ operations.get("/pets", async (req, res) => {
     db.pet.count({ where }),
   ]);
   res.json({ items, page, total, pageSize });
+});
+
+operations.get("/pets/:id/photo", async (req, res) => {
+  const petId = parse(id, req.params.id);
+  sendPhoto(res, await db.privatePhoto.findUnique({ where: { petId }, select: { content: true } }));
 });
 
 function summarize(rows, from, to) {

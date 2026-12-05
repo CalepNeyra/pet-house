@@ -3,6 +3,7 @@ import { ClientPortal } from "@/components/client-portal/shell";
 import "./portal.css";
 import "./fields.css";
 import "./booking.css";
+import "../profile.css";
 
 export const metadata = { title: "Mi espacio" };
 

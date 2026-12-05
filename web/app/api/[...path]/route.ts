@@ -1,7 +1,7 @@
 import { apiBase } from "@/lib/express-origin";
 
 const requestHeaders = ["content-type", "cookie", "origin", "sec-fetch-site", "access-control-request-method", "access-control-request-headers"];
-const responseHeaders = ["content-type", "retry-after", "ratelimit", "ratelimit-policy", "allow"];
+const responseHeaders = ["content-type", "retry-after", "ratelimit", "ratelimit-policy", "allow", "cross-origin-resource-policy"];
 const maxBodyBytes = 24 * 1024;
 const oauthHosts: Record<string, string> = {
   google: "https://accounts.google.com",
@@ -22,7 +22,7 @@ function failure(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-async function readBody(stream: ReadableStream<Uint8Array>) {
+async function readBody(stream: ReadableStream<Uint8Array>, limit: number) {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -32,7 +32,7 @@ async function readBody(stream: ReadableStream<Uint8Array>) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > maxBodyBytes) {
+      if (size > limit) {
         await reader.cancel().catch(() => {});
         return null;
       }
@@ -68,7 +68,11 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
       if (value !== null) headers.set(name, value);
     }
 
-    const body = request.body ? await readBody(request.body) : undefined;
+    const photoRoute = (request.method === "PUT" && path.length === 2 && (path[0] === "pets" || (["auth", "admin"].includes(path[0]) && path[1] === "profile"))) ||
+      (request.method === "PUT" && path.join("/") === "vet/profile/photo") ||
+      (request.method === "POST" && path.length === 1 && path[0] === "pets");
+    const photoLimit = Math.ceil((5 * 1024 * 1024) / 3) * 4 + maxBodyBytes;
+    const body = request.body ? await readBody(request.body, photoRoute ? photoLimit : maxBodyBytes) : undefined;
     if (body === null) return failure(413, "La solicitud excede el tamaño permitido.");
 
     const upstream = await fetch(address, {

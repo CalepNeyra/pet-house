@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, errorMessage, showPrice, type PublicService } from "@/lib/api";
+import { api, errorMessage, showPrice, type PublicService } from "@/lib/api";
 import { BookingButton } from "./booking-auth-modal";
 
 type CatalogState =
@@ -59,34 +59,20 @@ function ServiceFacts({ service }: { service: PublicService }) {
   </div>;
 }
 
-export function ServiceDetail({ id }: { id: string }) {
-  const [service, setService] = useState<PublicService>();
-  const [failure, setFailure] = useState<{ message: string; unavailable: boolean }>();
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    api<PublicService>("/services/" + encodeURIComponent(id), "GET", undefined, controller.signal)
-      .then((entry) => { if (!controller.signal.aborted) setService(entry); })
-      .catch((error) => { if (!controller.signal.aborted) setFailure({ message: errorMessage(error), unavailable: error instanceof ApiError && [400, 404].includes(error.status) }); });
-    return () => controller.abort();
-  }, [id, revision]);
-
+export function ServiceDetail({ service }: { service: PublicService }) {
   return <section className="site-width service-detail">
     <Link href="/servicios#catalogo" className="public-text-link service-back"><ArrowLeft size={17} aria-hidden="true" /> Volver al catálogo</Link>
-    {!service && <h1 className="public-heading-title service-detail-placeholder">Detalle del servicio</h1>}
-    {failure ? <div className="feedback error" role="alert"><span>{failure.unavailable ? "Este servicio ya no está disponible en el catálogo." : failure.message}</span>
-      {!failure.unavailable && <button className="button button-outline" type="button" onClick={() => { setFailure(undefined); setRevision(revision + 1); }}>Reintentar</button>}</div>
-      : !service ? <p className="empty" role="status">Cargando detalles del servicio…</p> : <div className="service-detail-grid">
-        <div className="service-photo service-detail-photo"><Image src={photoFor(service.name)} alt="" fill sizes="(min-width: 1280px) 530px, (min-width: 760px) 44vw, calc(100vw - 32px)" /></div>
-        <div>
-          <p className="section-label">Cuidado veterinario</p>
-          <h1 className="public-heading-title">{service.name}</h1>
-          <p className="service-detail-description">{service.description}</p>
-          <ServiceFacts service={service} />
-          <p className="service-detail-note">Consulta los turnos disponibles al elegir la mascota y el horario en el portal.</p>
-          <BookingButton className="button button-primary" serviceId={service.id} label={`Reservar cita para ${service.name}`}>Reservar cita</BookingButton>
-        </div>
-      </div>}
+    <div className="service-detail-grid">
+      <div className="service-photo service-detail-photo"><Image src={photoFor(service.name)} alt="" fill sizes="(min-width: 1280px) 530px, (min-width: 760px) 44vw, calc(100vw - 32px)" /></div>
+      <div>
+        <p className="section-label">Cuidado veterinario</p>
+        <h1 className="public-heading-title">{service.name}</h1>
+        <p className="service-detail-description">{service.description}</p>
+        <ServiceFacts service={service} />
+        <p className="service-detail-note">Consulta los turnos disponibles al elegir la mascota y el horario en el portal.</p>
+        <BookingButton className="button button-primary" serviceId={service.id} label={"Reservar cita para " + service.name}>Reservar cita</BookingButton>
+      </div>
+    </div>
   </section>;
 }
 
