@@ -6,14 +6,14 @@
 :root {
   --site-gutter: clamp(16px, 4.166vw, 64px);
   --header-height: 78px;
-  --ink: #142c25;
-  --muted: #52645c;
-  --green: #087955;
-  --green-hover: #075a40;
-  --deep: #113d30;
-  --mint: #eaf6ef;
-  --paper: #f6faf7;
-  --stroke: #dce8e0;
+  --ink: #30383b;
+--muted: #59676a;
+--green: #f47738;
+--green-hover: #d95e24;
+--deep: #20565a;
+--mint: #fff0d1;
+--paper: #fff6e8;
+--stroke: #eadfcf;
   --display: "Manrope Variable", "Segoe UI", sans-serif;
   --body: "DM Sans Variable", "Segoe UI", sans-serif;
 }
@@ -217,4 +217,77 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   html { scroll-behavior: auto; }
   .button, .header-popup, .public-nav a::after, .account-toggle svg:last-child { transition: none; }
   .button:not(:disabled):active, .header-popup { transform: none; }
+}
+/* PET HOUSE - SUNNY PAWS */
+
+.public-header {
+  background: var(--paper);
+  border-bottom-color: var(--stroke);
+}
+
+.public-nav a {
+  color: var(--deep);
+}
+
+.public-nav a:hover {
+  color: var(--green);
+}
+
+.button-primary {
+  background: var(--green);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--green-hover);
+}
+
+.button-outline {
+  border-color: var(--stroke);
+  color: var(--deep);
+}
+
+.button-outline:hover:not(:disabled) {
+  background: var(--mint);
+}
+
+.hero,
+.auth-page {
+  background: var(--paper);
+}
+
+.hero h1 em {
+  color: var(--green);
+}
+
+.eyebrow {
+  background: var(--mint);
+  color: var(--deep);
+}
+
+.benefits {
+  background: #ffc928;
+  border-color: #e9b91e;
+}
+
+.service-icon,
+.service-book {
+  background: var(--mint);
+  color: var(--deep);
+}
+
+.how-section {
+  background: #fff0d1;
+}
+
+.section-label,
+.caption-icon {
+  color: var(--deep);
+}
+
+.public-footer {
+  border-color: var(--stroke);
+}
+
+:focus-visible {
+  outline-color: var(--green);
 }
