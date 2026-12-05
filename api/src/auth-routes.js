@@ -2,10 +2,12 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
-import { authenticate, clearSession, comparePassword, hashPassword, issueSession, publicUser } from "./security.js";
-import { login, registration } from "./validation.js";
+import { allow, authenticate, clearSession, comparePassword, hashPassword, issueSession, publicUser } from "./security.js";
+import { login, passwordUpdate, profileUpdate, registration } from "./validation.js";
+import { oauth } from "./oauth-routes.js";
 
 export const auth = Router();
+auth.use("/oauth", oauth);
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: "draft-8", legacyHeaders: false,
   message: { error: "Demasiados intentos. Vuelve a intentarlo más tarde." },
@@ -32,6 +34,31 @@ auth.post("/login", limiter, async (req, res) => {
 });
 
 auth.get("/me", authenticate, (req, res) => res.json(req.user));
+
+const client = allow("CLIENT");
+
+auth.get("/profile", authenticate, client, async (req, res) => {
+  const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: { passwordHash: true } });
+  res.json({ ...req.user, hasLocalPassword: Boolean(account.passwordHash) });
+});
+
+auth.put("/profile", authenticate, client, async (req, res) => {
+  const data = parse(profileUpdate, req.body);
+  res.json(await db.user.update({ where: { id: req.user.id, role: "CLIENT", active: true }, data, select: publicUser }));
+});
+
+auth.put("/password", authenticate, client, limiter, async (req, res) => {
+  const { currentPassword, newPassword } = parse(passwordUpdate, req.body);
+  const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: { passwordHash: true } });
+  if (!account.passwordHash) throw new HttpError(409, "Gestiona tu contraseña en tu proveedor de acceso.");
+  if (!await comparePassword(account, currentPassword)) throw new HttpError(400, "La contraseña actual es incorrecta.");
+  const result = await db.user.updateMany({
+    where: { id: req.user.id, role: "CLIENT", active: true, passwordHash: account.passwordHash },
+    data: { passwordHash: await hashPassword(newPassword) },
+  });
+  if (!result.count) throw new HttpError(409, "La contraseña cambió. Vuelve a intentarlo.");
+  res.status(204).end();
+});
 
 auth.post("/logout", (_req, res) => {
   clearSession(res);

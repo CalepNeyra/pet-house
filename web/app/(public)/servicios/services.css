@@ -1,0 +1,59 @@
+.services-public { --services-space: clamp(32px, 5.2vw, 72px); }
+.services-public .public-page-heading { padding-block: clamp(27px, 4.25vw, 58px); }
+.services-public .public-page-heading .public-text-link { margin-top: 6px; }
+.services-public .public-heading-photo { aspect-ratio: 1.58; }
+.services-public .public-heading-photo img { object-position: center 44%; }
+.services-public .public-heading-with-photo { gap: clamp(19px, 4vw, 63px); }
+.services-section, .service-detail { padding-block: var(--services-space); }
+.services-heading h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); color: var(--heading-ink); letter-spacing: -.052em; text-wrap: balance; }
+.services-section > .services-heading { margin-bottom: clamp(15px, 2.5vw, 29px); }
+.services-public .service-grid-full { grid-template-columns: minmax(0, 1fr); }
+.service-grid-full .service-card { height: 100%; }
+.service-grid-full .service-photo { aspect-ratio: 1.7; }
+.service-grid-full .service-body > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.service-grid-full .service-bottom { display: grid; }
+.service-grid-full .service-price { gap: 4px; }
+.service-grid-full .service-price strong { font-size: 1.35rem; }
+.catalog-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.catalog-card-actions .public-text-link, .service-back { gap: 5px; }
+.catalog-card-actions svg, .service-back svg { flex: none; }
+.catalog-loading > p { margin-bottom: 10px; color: var(--muted); }
+.catalog-loading .service-grid span { display: block; min-height: 225px; border: 1px solid var(--stroke); border-radius: 10px; background: var(--paper); }
+.services-booking { background: var(--paper); border-block: 1px solid var(--stroke); }
+.services-steps { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; counter-reset: booking-step; }
+.services-steps li { display: grid; align-items: start; grid-template-columns: auto minmax(0, 1fr); gap: 11px; padding-top: 12px; border-top: 1px solid #b5d4c1; counter-increment: booking-step; }
+.services-steps .service-icon { width: 40px; height: 40px; border-radius: 8px; }
+.services-steps h3 { color: var(--heading-ink); }
+.services-steps h3::before { content: counter(booking-step) ". "; }
+.services-steps p { color: var(--muted); margin-top: 5px; }
+.services-help { display: grid; gap: 7px clamp(25px, 6vw, 79px); align-items: start; }
+.services-faq { border-bottom: 1px solid var(--stroke); }
+.services-faq-item { border-top: 1px solid var(--stroke); }
+.services-faq-item h3 { font-size: 1.06rem; }
+.services-faq-item button { display: flex; width: 100%; min-height: 55px; gap: 10px; align-items: center; justify-content: space-between; text-align: left; color: var(--deep); }
+.services-faq-item button svg { color: var(--green); flex: none; }
+.services-faq-item button:hover { color: var(--green-hover); }
+.services-faq-item button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.services-faq-answer { display: grid; grid-template-rows: 0fr; }
+.services-faq-answer[data-open="true"] { grid-template-rows: 1fr; }
+.services-faq-answer > div { overflow: hidden; }
+.services-faq-answer p { padding-bottom: 14px; color: var(--muted); max-width: 64ch; }
+.service-detail-grid { display: grid; min-width: 0; gap: clamp(20px, 4vw, 50px); align-items: center; margin-top: 13px; }
+.service-detail-grid > div { min-width: 0; overflow-wrap: anywhere; }
+.service-detail-photo { border-radius: 12px; }
+.service-detail-grid h1 { margin-block: 8px 10px; }
+.service-detail-description { color: var(--muted); margin-bottom: 17px; white-space: pre-line; }
+.service-detail-note { margin-block: 12px; color: var(--muted); }
+.service-detail-placeholder { margin-block: 8px 18px; }
+@media (min-width: 640px) { .services-public .service-grid-full { grid-template-columns: repeat(2, minmax(0, 1fr)); } .services-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .services-public .public-heading-with-photo, .service-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .services-help { grid-template-columns: minmax(0, .68fr) minmax(0, 1.32fr); } }
+@media (min-width: 980px) { .services-public .service-grid-full { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .services-faq-answer { transition: grid-template-rows .27s ease; }
+  .services-faq-item button svg { transition: transform .22s ease; }
+  .services-public [data-reveal-state] { --reveal-delay: 0ms; transition-duration: .27s; }
+  .services-public [data-reveal-state][data-reveal-order="2"] { --reveal-delay: 105ms; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .services-public .service-card:hover:not([data-reveal-state="waiting"]) { transform: translateY(-3px); }
+}

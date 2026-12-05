@@ -17,6 +17,14 @@ enum Species {
   DOG
   CAT
   OTHER
+  RABBIT
+  BIRD
+  RODENT
+}
+
+enum PetSex {
+  MALE
+  FEMALE
 }
 
 enum AppointmentStatus {
@@ -29,12 +37,37 @@ model User {
   id           String       @id @default(cuid())
   name         String
   email        String       @unique
-  passwordHash String
+  passwordHash String?
   role         Role         @default(CLIENT)
   active       Boolean      @default(true)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   pets         Pet[]
   vet          VetProfile?
+  externalIdentities ExternalIdentity[]
+}
+
+model ExternalIdentity {
+  provider  String
+  subject   String
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@index([userId])
+}
+
+model OAuthAttempt {
+  stateHash   String   @id
+  browserHash String
+  provider    String
+  verifier    String
+  nonce       String
+  signup      Boolean
+  booking     Boolean
+  serviceId   String?
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }
 
 model VetProfile {
@@ -51,7 +84,13 @@ model Pet {
   name         String
   species      Species
   breed        String?
+  otherSpecies String?
+  sex          PetSex?
   birthDate    DateTime?     @db.Date
+  approximateAgeMonths Int?
+  weightKg     Float?
+  sterilized   Boolean?
+  ownerNotes   String?
   active       Boolean       @default(true)
   owner        User          @relation(fields: [ownerId], references: [id])
   appointments Appointment[]
@@ -120,4 +159,39 @@ model Vaccination {
   record       ClinicalRecord @relation(fields: [recordId], references: [id])
 
   @@index([recordId, appliedOn])
+}
+
+enum ContactTopic {
+  GENERAL
+  SERVICES
+  APPOINTMENTS
+  ACCOUNT
+  SUGGESTIONS
+  OTHER
+}
+
+enum ContactStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+}
+
+model ContactInquiry {
+  id          String        @id @default(cuid())
+  requestId   String        @unique
+  fingerprint String
+  window      Int
+  name        String
+  email       String
+  phone       String?
+  topic       ContactTopic
+  message     String
+  status      ContactStatus @default(PENDING)
+  consentAt   DateTime      @db.Timestamptz(3)
+  receivedAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@unique([fingerprint, window])
+  @@index([status, receivedAt])
+  @@index([receivedAt])
 }

@@ -2,9 +2,15 @@ export type Role = "ADMIN" | "VET" | "CLIENT";
 export type User = { id: string; name: string; email: string; role: Role; active: boolean };
 export type Vet = { id: string; specialty: string; user: { name: string } };
 export type AdminUser = User & { vet?: { id: string; specialty: string } | null };
-export type Species = "DOG" | "CAT" | "OTHER";
-export type Pet = { id: string; name: string; species: Species; breed: string | null; birthDate: string | null; active: boolean; owner?: { name: string } };
+export const species = ["DOG", "CAT", "RABBIT", "BIRD", "RODENT", "OTHER"] as const;
+export type Species = (typeof species)[number];
+export type Pet = {
+  id: string; name: string; species: Species; breed: string | null; birthDate: string | null; active: boolean;
+  otherSpecies?: string | null; sex?: "MALE" | "FEMALE" | null; approximateAgeMonths?: number | null;
+  weightKg?: number | null; sterilized?: boolean | null; ownerNotes?: string | null; owner?: { name: string };
+};
 export type Service = { id: string; name: string; description: string; priceCents: number; active: boolean };
+export type PublicService = Service & { durationMinutes: number };
 export type Slot = { id: string; startsAt: string; vet: Vet; active?: boolean; appointments?: { id: string }[] };
 export type Vaccine = { id: string; name: string; batch: string; appliedOn: string; nextDueOn: string | null };
 export type Clinical = { id: string; diagnosis: string; treatment: string; notes?: string | null; published?: boolean; updatedAt: string; vaccinations: Vaccine[] };
@@ -15,15 +21,16 @@ export type Appointment = {
   slot: Pick<Slot, "startsAt" | "vet">;
   record?: Clinical | null;
 };
+export type BookingReceipt = Appointment & { priceCents: number; durationMinutes: number };
 export type Stats = { booked: number; completed: number; cancelled: number; pets?: number; users?: number; veterinarians?: number };
 
 export const rolePath: Record<Role, string> = { CLIENT: "cliente", VET: "veterinario", ADMIN: "administracion" };
 export const roleLabel: Record<Role, string> = { CLIENT: "Cliente", VET: "Veterinario", ADMIN: "Administrador" };
-export const speciesLabel: Record<Species, string> = { DOG: "Perro", CAT: "Gato", OTHER: "Otra especie" };
+export const speciesLabel: Record<Species, string> = { DOG: "Perro", CAT: "Gato", RABBIT: "Conejo", BIRD: "Ave", RODENT: "Roedor", OTHER: "Otra especie" };
 export const statuses = { BOOKED: "Reservada", COMPLETED: "Atendida", CANCELLED: "Cancelada" };
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
+  constructor(message: string, readonly status: number, readonly details?: { field: string; message: string }[]) { super(message); }
 }
 
 export async function api<T>(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -40,7 +47,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown, signa
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) {
-    throw new ApiError(data?.error || "Pet House no está disponible en este momento.", response.status);
+    throw new ApiError(data?.error || "Pet House no está disponible en este momento.", response.status, Array.isArray(data?.details) ? data.details : undefined);
   }
   return data as T;
 }

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
 import { allow } from "./security.js";
-import { booking, id, pet, record, vaccination } from "./validation.js";
+import { booking, id, pet, record, slotDurationMinutes, vaccination } from "./validation.js";
 
 export const care = Router();
 const client = allow("CLIENT");
@@ -52,6 +52,8 @@ care.post("/pets", client, async (req, res) => {
 
 care.put("/pets/:id", client, async (req, res) => {
   const data = parse(pet, req.body);
+  if (data.species !== "OTHER") data.otherSpecies = null;
+  if (data.birthDate) data.approximateAgeMonths = null;
   res.json(await db.pet.update({
     where: { id: parse(id, req.params.id), ownerId: req.user.id, active: true }, data,
   }));
@@ -64,8 +66,8 @@ care.delete("/pets/:id", client, async (req, res) => {
     if (!await tx.pet.findFirst({ where: { id: petId, ownerId, active: true } })) {
       throw new HttpError(404, "Mascota activa no encontrada.");
     }
-    if (await tx.appointment.count({ where: { petId, status: "BOOKED" } })) {
-      throw new HttpError(409, "Resuelve las citas pendientes antes de archivar la mascota.");
+    if (await tx.appointment.count({ where: { petId, status: "BOOKED", slot: { startsAt: { gte: new Date() } } } })) {
+      throw new HttpError(409, "Resuelve las próximas citas antes de archivar la mascota.");
     }
     await tx.pet.update({ where: { id: petId }, data: { active: false } });
   }, isolation);
@@ -73,13 +75,14 @@ care.delete("/pets/:id", client, async (req, res) => {
 });
 
 care.get("/slots", client, async (_req, res) => {
-  res.json(await db.slot.findMany({
+  const available = await db.slot.findMany({
     where: { active: true, startsAt: { gt: new Date() }, vet: { user: { active: true } },
       appointments: { none: { status: { in: ["BOOKED", "COMPLETED"] } } },
     },
     select: { id: true, startsAt: true, vet: { select: vetSummary } },
     orderBy: { startsAt: "asc" },
-  }));
+  });
+  res.json(available.map((slot) => ({ ...slot, durationMinutes: slotDurationMinutes })));
 });
 
 care.get("/appointments", async (req, res) => {
@@ -91,12 +94,15 @@ care.get("/appointments", async (req, res) => {
 });
 
 care.post("/appointments", client, async (req, res) => {
-  const data = parse(booking, req.body);
+  const { expectedPriceCents, ...data } = parse(booking, req.body);
   const appointment = await db.$transaction(async (tx) => {
     const ownedPet = await tx.pet.findFirst({ where: { id: data.petId, ownerId: req.user.id, active: true } });
     if (!ownedPet) throw new HttpError(404, "Mascota activa no encontrada.");
-    if (!await tx.service.findFirst({ where: { id: data.serviceId, active: true } })) {
-      throw new HttpError(404, "Servicio activo no encontrado.");
+    const service = await tx.service.findFirst({ where: { id: data.serviceId, active: true }, select: { priceCents: true } });
+    if (!service) throw new HttpError(404, "Servicio activo no encontrado.");
+    if (expectedPriceCents !== undefined && expectedPriceCents !== service.priceCents) {
+      const message = "El precio del servicio cambió. Revisa el importe actualizado antes de confirmar.";
+      throw new HttpError(409, message, [{ field: "priceCents", message }]);
     }
     const slot = await tx.slot.findFirst({
       where: { id: data.slotId, active: true, startsAt: { gt: new Date() }, vet: { user: { active: true } } },
@@ -108,7 +114,8 @@ care.post("/appointments", client, async (req, res) => {
         OR: [{ slotId: data.slotId }, { petId: data.petId, slot: { startsAt: slot.startsAt } }],
       },
     })) throw new HttpError(409, "El turno o la mascota ya tienen una cita en ese horario.");
-    return tx.appointment.create({ data, include: appointmentDetails });
+    const created = await tx.appointment.create({ data, include: appointmentDetails });
+    return { ...created, priceCents: service.priceCents, durationMinutes: slotDurationMinutes };
   }, isolation);
   res.status(201).json(appointment);
 });

@@ -3,9 +3,11 @@ import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
 import { allow, hashPassword, publicUser } from "./security.js";
 import { account, accountUpdate, id, service, slot, slotUpdate } from "./validation.js";
+import { contactAdmin } from "./contact-routes.js";
 
 export const admin = Router();
 admin.use(allow("ADMIN"));
+admin.use("/contacts", contactAdmin);
 
 const userWithVet = { ...publicUser, vet: true };
 const isolation = { isolationLevel: "Serializable" };

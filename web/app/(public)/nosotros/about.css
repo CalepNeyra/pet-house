@@ -1,0 +1,114 @@
+.institutional-page {
+  --institutional-space: clamp(42px, 5.4vw, 78px);
+  overflow-wrap: anywhere;
+}
+.institutional-section { padding-block: var(--institutional-space); }
+.institutional-split { display: grid; align-items: center; gap: clamp(22px, 4vw, 65px); }
+.institutional-split > * { min-width: 0; }
+.institutional-hero {
+  padding-block: clamp(30px, 5vw, 68px);
+  border-bottom: 1px solid var(--stroke);
+  background: linear-gradient(112deg, #f7fbf7, #ecf6ee);
+}
+.institutional-hero-copy .section-label { margin-bottom: 13px; }
+.institutional-hero-copy h1 { max-width: 17ch; }
+.institutional-hero-copy h1 em { color: var(--green); font-style: normal; }
+.institutional-hero-copy > p:not(.section-label) {
+  margin-top: 17px;
+  max-width: 47ch;
+  color: var(--muted);
+  font-size: clamp(1.03rem, 1.55vw, 1.19rem);
+  line-height: 1.62;
+}
+.institutional-jump { gap: 7px; margin-top: 10px; }
+.institutional-jump svg { flex: none; }
+.institutional-photo, .booking-cta-photo {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #dcebe0;
+}
+.institutional-photo img, .booking-cta-photo img { object-fit: cover; }
+.institutional-hero-photo { aspect-ratio: 1.47; }
+.institutional-hero-photo img { object-position: center 47%; }
+.institutional-heading h2 {
+  max-width: 22ch;
+  color: var(--heading-ink);
+  font-size: clamp(1.85rem, 3.4vw, 3rem);
+  letter-spacing: -.052em;
+  text-wrap: balance;
+}
+.institutional-heading p { max-width: 46ch; margin-top: 13px; color: var(--muted); line-height: 1.65; }
+.institutional-purpose { display: grid; gap: 12px; margin-top: 20px; }
+.institutional-purpose article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 12px 17px;
+  padding: clamp(16px, 2.7vw, 33px);
+  border-left: 3px solid #63a184;
+  background: #edf7ef;
+  border-radius: 0 10px 10px 0;
+}
+.institutional-purpose article:nth-child(2) { border-left-color: var(--green); background: #e1f1e8; }
+.institutional-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  color: var(--green-hover);
+  border: 1px solid #b6d8c3;
+  border-radius: 9px;
+  background: #f8fcf8;
+}
+.institutional-purpose h3, .institutional-values-list h3 { color: var(--heading-ink); font-size: clamp(1.14rem, 1.7vw, 1.42rem); }
+.institutional-purpose p, .institutional-values-list p { margin-top: 7px; max-width: 46ch; color: var(--muted); }
+.institutional-care { background: var(--paper); border-block: 1px solid var(--stroke); }
+.institutional-care-photo { aspect-ratio: 1.36; }
+.institutional-care-photo img { object-position: center 48%; }
+.institutional-approach { display: grid; gap: 12px; margin-top: 18px; padding: 0; list-style: none; }
+.institutional-approach li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 11px; padding-block: 5px; }
+.institutional-approach svg { color: var(--green); }
+.institutional-approach h3 { font-size: 1.04rem; color: var(--heading-ink); }
+.institutional-approach p { margin-top: 4px; max-width: 46ch; color: var(--muted); }
+.institutional-team-figure { margin: 0; }
+.institutional-team-photo { aspect-ratio: 1.5; }
+.institutional-team-figure figcaption { margin-top: 8px; color: var(--muted); font-size: .86rem; }
+.institutional-values { background: #f3f8f4; border-top: 1px solid var(--stroke); }
+.institutional-values-list { display: grid; gap: 13px; margin-top: 23px; padding: 0; list-style: none; }
+.institutional-values-list li { padding: 14px 0 3px; border-top: 1px solid #b6d1c0; }
+.institutional-values-list svg { margin-bottom: 8px; color: var(--green); }
+.institutional-page > .cta-section { padding-block: var(--institutional-space); }
+.institutional-page .booking-cta-with-photo {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #104431;
+}
+.booking-cta-copy { padding: clamp(22px, 4vw, 53px); }
+.booking-cta-copy p { max-width: 38ch; }
+.booking-cta-copy .booking-cta-button { margin-top: 19px; }
+.booking-cta-photo { aspect-ratio: 2; border-radius: 0; }
+.booking-cta-photo img { object-position: center 39%; }
+@media (min-width: 620px) {
+  .institutional-purpose { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .institutional-values-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 3vw, 38px); }
+}
+@media (min-width: 760px) {
+  .institutional-split { grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); }
+  .institutional-care-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); }
+  .institutional-care-copy { grid-area: 1 / 2; }
+  .institutional-care-photo { grid-area: 1 / 1; }
+  .institutional-team { grid-template-columns: minmax(0, .72fr) minmax(0, 1.15fr); }
+  .institutional-page .booking-cta-with-photo { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
+  .booking-cta-photo { align-self: stretch; aspect-ratio: auto; min-height: 230px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .institutional-photo img, .booking-cta-photo img { transition: transform .36s ease-out; }
+  .institutional-photo:hover img, .booking-cta-photo:hover img { transform: scale(1.025); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .institutional-page [data-reveal-state][data-reveal-order="2"] { --reveal-delay: 105ms; }
+}

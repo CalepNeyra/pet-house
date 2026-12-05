@@ -3,11 +3,13 @@ import helmet from "helmet";
 import cors from "cors";
 import { config } from "./config.js";
 import { db } from "./db.js";
-import { HttpError, errorHandler } from "./errors.js";
+import { HttpError, errorHandler, parse } from "./errors.js";
 import { authenticate } from "./security.js";
+import { id, slotDurationMinutes } from "./validation.js";
 import { admin } from "./admin-routes.js";
 import { auth } from "./auth-routes.js";
 import { care } from "./care-routes.js";
+import { contact } from "./contact-routes.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -35,13 +37,24 @@ app.get("/health", async (_req, res) => {
   }
 });
 
+const publicService = (service) => ({ ...service, durationMinutes: slotDurationMinutes });
 app.get("/services", async (_req, res) => {
-  res.json(await db.service.findMany({ where: { active: true }, orderBy: { name: "asc" } }));
+  const active = await db.service.findMany({ where: { active: true }, orderBy: { name: "asc" } });
+  res.json(active.map(publicService));
+});
+
+app.get("/services/:id", async (req, res) => {
+  const service = await db.service.findFirst({ where: { id: parse(id, req.params.id), active: true } });
+  if (!service) throw new HttpError(404, "Servicio no disponible.");
+  res.json(publicService(service));
 });
 
 app.use("/auth", auth);
+app.use("/contact", contact);
 app.use("/admin", authenticate, admin);
 app.use(["/pets", "/appointments", "/dashboard", "/history", "/slots"], authenticate);
 app.use(care);
 app.use((_req, _res, next) => next(new HttpError(404, "Ruta no encontrada.")));
 app.use(errorHandler);
+
+export default app;

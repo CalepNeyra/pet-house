@@ -5,6 +5,6 @@ import { rolePath } from "@/lib/api";
 export const metadata = { title: "Panel" };
 export default async function Page({ params }: { params: Promise<{ role: string }> }) {
   const { role } = await params;
-  if (!Object.values(rolePath).includes(role)) notFound();
+  if (role !== rolePath.VET && role !== rolePath.ADMIN) notFound();
   return <Panel routeRole={role} />;
 }

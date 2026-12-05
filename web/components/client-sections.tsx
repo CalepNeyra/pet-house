@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { PawPrint } from "lucide-react";
-import { api, Appointment, Pet, Service, showDateTime, showPrice, Slot, speciesLabel } from "@/lib/api";
-import { ActionForm, Block, Empty, field, optional, type Run, VisitList } from "./panel-ui";
+import { api, Pet, speciesLabel } from "@/lib/api";
+import { ActionForm, Block, Empty, field, optional, type Run } from "./panel-ui";
 
 export function PetsSection({ pets, busy, run, staff = false }: {
   pets: Pet[]; busy: boolean; run: Run; staff?: boolean;
@@ -45,38 +45,5 @@ export function PetsSection({ pets, busy, run, staff = false }: {
         {editing && <button type="button" className="button button-outline" onClick={() => setEditing(null)}>Cancelar edición</button>}
       </ActionForm>
     </Block>}
-  </div>;
-}
-
-export function BookingSection({ visits, pets, services, slots, busy, run, goPets }: {
-  visits: Appointment[]; pets: Pet[]; services: Service[]; slots: Slot[]; busy: boolean; run: Run; goPets: () => void;
-}) {
-  const activePets = pets.filter((pet) => pet.active);
-  return <div className="panel-columns">
-    <Block title="Mis citas" description="Cancela con al menos dos horas de anticipación. Todos los horarios se muestran en hora de Lima.">
-      <VisitList visits={visits} action={(item) => item.status === "BOOKED" && new Date(item.slot.startsAt).getTime() - Date.now() >= 7200000 && (
-        <button className="button button-outline button-small" type="button" disabled={busy} onClick={() => {
-          if (window.confirm("¿Cancelar esta cita? El turno volverá a estar disponible.")) void run(() => api("/appointments/" + item.id + "/cancel", "POST"), "Cita cancelada.");
-        }}>Cancelar cita</button>
-      )} />
-    </Block>
-    <Block title="Reservar cita" description="Selecciona una mascota, un servicio y un turno disponible.">
-      {!activePets.length ? <><Empty>Primero registra una mascota.</Empty><button className="button button-outline mt-4" onClick={goPets}>Ir a mis mascotas</button></>
-        : !services.length || !slots.length ? <Empty>{services.length ? "No hay turnos disponibles en este momento." : "No hay servicios disponibles en este momento."}</Empty>
-        : <ActionForm busy={busy} run={run} label="Confirmar reserva" success="Cita reservada." reset onSave={(data) => api("/appointments", "POST", {
-          petId: field(data, "petId"), serviceId: field(data, "serviceId"), slotId: field(data, "slotId"), reason: field(data, "reason"),
-        })}>
-          <label>Mascota<select name="petId" required defaultValue=""><option value="" disabled>Selecciona una mascota</option>
-            {activePets.map((pet) => <option value={pet.id} key={pet.id}>{pet.name}</option>)}
-          </select></label>
-          <label>Servicio<select name="serviceId" required defaultValue=""><option value="" disabled>Selecciona un servicio</option>
-            {services.map((service) => <option key={service.id} value={service.id}>{service.name} · {showPrice(service.priceCents)}</option>)}
-          </select></label>
-          <label>Turno (hora de Lima)<select name="slotId" required defaultValue=""><option value="" disabled>Selecciona un turno</option>
-            {slots.map((slot) => <option key={slot.id} value={slot.id}>{showDateTime(slot.startsAt)} · {slot.vet.user.name}</option>)}
-          </select></label>
-          <label>Motivo de la consulta<textarea name="reason" rows={3} required minLength={3} maxLength={500} /></label>
-        </ActionForm>}
-    </Block>
   </div>;
 }

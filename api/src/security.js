@@ -15,8 +15,9 @@ export function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }
 
-export function comparePassword(user, password) {
-  return bcrypt.compare(password, user?.passwordHash || dummyHash);
+export async function comparePassword(user, password) {
+  const matches = await bcrypt.compare(password, user?.passwordHash || dummyHash);
+  return Boolean(user?.passwordHash && matches);
 }
 
 export function issueSession(res, user) {

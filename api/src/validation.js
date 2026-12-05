@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const roles = ["ADMIN", "VET", "CLIENT"];
-export const species = ["DOG", "CAT", "OTHER"];
+export const species = ["DOG", "CAT", "RABBIT", "BIRD", "RODENT", "OTHER"];
 export const text = (label, max = 120, min = 1) => z.string({ error: label + " es obligatorio." })
   .trim().min(min, label + " requiere al menos " + min + " caracteres.").max(max, label + " excede el límite.");
 export const id = text("Identificador", 64);
@@ -14,6 +14,8 @@ const currentDate = date.refine((value) => value <= todayInLima(), "La fecha no 
 const optionalDate = (schema) => schema.nullish().transform((value) => value ? new Date(value + "T00:00:00.000Z") : null);
 export const login = z.strictObject({ email, password: z.string().min(1).refine((value) => Buffer.byteLength(value, "utf8") <= 72) });
 export const registration = z.strictObject({ name: text("Nombre", 100, 2), email, password });
+export const profileUpdate = z.strictObject({ name: registration.shape.name });
+export const passwordUpdate = z.strictObject({ currentPassword: login.shape.password, newPassword: password });
 export const account = registration.extend({
   role: z.enum(roles),
   specialty: text("Especialidad", 100).optional(),
@@ -26,8 +28,18 @@ export const accountUpdate = z.strictObject({
 export const pet = z.strictObject({
   name: text("Nombre", 60),
   species: z.enum(species),
+  otherSpecies: text("Especie", 60, 2).nullish(),
   breed: text("Raza", 80).nullish(),
+  sex: z.enum(["MALE", "FEMALE"]).nullish(),
   birthDate: optionalDate(currentDate),
+  approximateAgeMonths: z.number().int("Usa meses completos.").min(0).max(1200).nullish(),
+  weightKg: z.number().min(.001, "El peso mínimo es 0.001 kg.").max(1000).refine((value) => Math.round(value * 1000) / 1000 === value, "Usa hasta tres decimales.").nullish(),
+  sterilized: z.boolean().nullish(),
+  ownerNotes: text("Observaciones", 1000).nullish(),
+}).refine((data) => !data.birthDate || data.approximateAgeMonths == null, {
+  path: ["approximateAgeMonths"], message: "Indica una fecha de nacimiento o una edad aproximada.",
+}).refine((data) => data.species === "OTHER" || data.otherSpecies == null, {
+  path: ["otherSpecies"], message: "La descripción corresponde a otra especie.",
 });
 export const service = z.strictObject({
   name: text("Nombre", 80, 2),
@@ -35,15 +47,17 @@ export const service = z.strictObject({
   priceCents: z.number().int().min(0).max(1000000),
   active: z.boolean().default(true),
 });
+export const slotDurationMinutes = 30;
 export const slot = z.strictObject({
   vetId: id,
   startsAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value))
-    .refine((value) => value > new Date() && value.getTime() % 1800000 === 0,
+    .refine((value) => value > new Date() && value.getTime() % (slotDurationMinutes * 60_000) === 0,
       "El turno debe ser futuro y empezar en punto o a la media hora."),
 });
 export const slotUpdate = z.strictObject({ active: z.boolean() });
 export const booking = z.strictObject({
   petId: id, serviceId: id, slotId: id, reason: text("Motivo", 500, 3),
+  expectedPriceCents: service.shape.priceCents.optional(),
 });
 export const record = z.strictObject({
   diagnosis: text("Diagnóstico", 2000, 3),

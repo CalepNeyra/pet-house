@@ -80,3 +80,4 @@ Se usa el valor local de `DEMO_PASSWORD`, salvo para administración si se confi
 - [Contrato de la API](docs/api.md)
 - [Pruebas y guion de exposición](docs/pruebas.md)
 - [Configuración de Vercel y Render](docs/despliegue.md)
+- [Configuración de Google, Microsoft y Facebook](docs/autenticacion-externa.md)

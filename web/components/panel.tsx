@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  CalendarDays, CalendarCheck2, ClipboardPlus, Clock3, LayoutGrid, LogOut, PawPrint, Stethoscope, Users, XCircle,
+  CalendarDays, CalendarCheck2, ClipboardPlus, Clock3, Inbox, LayoutGrid, LogOut, PawPrint, Stethoscope, Users, XCircle,
 } from "lucide-react";
 import { AdminUser, api, ApiError, Appointment, errorMessage, Pet, Role, roleLabel, rolePath, Service, Slot, Stats, User } from "@/lib/api";
 import { Brand } from "./brand";
 import { AdminAppointments, AdminSchedule, AdminServices, AdminUsers } from "./admin-sections";
-import { BookingSection, PetsSection } from "./client-sections";
+import { AdminContacts } from "./admin-contacts";
+import { PetsSection } from "./client-sections";
 import { Block, HistoryList, VisitList } from "./panel-ui";
 import { VetAppointments } from "./vet-sections";
 
-type Area = "home" | "appointments" | "pets" | "history" | "users" | "services" | "schedule";
+type Area = "home" | "appointments" | "pets" | "history" | "users" | "services" | "schedule" | "contacts";
 const navigation = {
   home: { label: "Resumen", icon: LayoutGrid },
   appointments: { label: "Citas", icon: CalendarDays },
@@ -21,11 +22,12 @@ const navigation = {
   users: { label: "Usuarios", icon: Users },
   services: { label: "Servicios", icon: Stethoscope },
   schedule: { label: "Horarios", icon: Clock3 },
+  contacts: { label: "Consultas recibidas", icon: Inbox },
 };
 const areas: Record<Role, Area[]> = {
   CLIENT: ["home", "pets", "appointments", "history"],
   VET: ["home", "appointments", "pets", "history"],
-  ADMIN: ["home", "appointments", "users", "services", "schedule"],
+  ADMIN: ["home", "appointments", "users", "services", "schedule", "contacts"],
 };
 const headings: Record<Role, string> = { CLIENT: "Mi espacio", VET: "Panel veterinario", ADMIN: "Administración" };
 
@@ -154,10 +156,10 @@ export function Panel({ routeRole }: { routeRole: string }) {
     case "history": section = <Block title={role === "VET" ? "Historial de mis atenciones" : "Historial y vacunas"} description={role === "CLIENT" ? "Consulta los registros publicados para tus mascotas." : "Revisa diagnósticos, tratamientos y vacunas de tus consultas."}><HistoryList visits={data.history} staff={role === "VET"} /></Block>; break;
     case "users": section = <AdminUsers users={data.users} currentId={user.id} {...actions} />; break;
     case "services": section = <AdminServices services={data.services} {...actions} />; break;
+    case "contacts": section = role === "ADMIN" && <AdminContacts />; break;
     case "schedule": section = <AdminSchedule slots={data.slots} users={data.users} {...actions} />; break;
     case "appointments": {
-      if (role === "CLIENT") section = <BookingSection visits={data.appointments} pets={data.pets} services={data.services} slots={data.slots} goPets={() => go("pets")} {...actions} />;
-      else if (role === "VET") section = <VetAppointments visits={data.appointments} {...actions} />;
+      if (role === "VET") section = <VetAppointments visits={data.appointments} {...actions} />;
       else section = <AdminAppointments visits={data.appointments} {...actions} />;
       break;
     }

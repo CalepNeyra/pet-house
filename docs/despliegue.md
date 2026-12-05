@@ -1,29 +1,39 @@
-# Despliegue en la nube
+# Despliegue multiservicio en Vercel
 
-## 1. Repositorio
+## 1. Configuración del proyecto
 
-Conecta la rama principal del [repositorio público de Pet House](https://github.com/CalepNeyra/pet-house) al proyecto de Vercel y al workspace de Render. La carpeta raíz y los lockfiles ya están publicados. Mantén los archivos de entorno locales fuera de Git.
+Desde [Nuevo proyecto de Vercel](https://vercel.com/new), importa la rama principal del [repositorio de Pet House](https://github.com/CalepNeyra/pet-house). Selecciona **Services**, conserva el directorio raíz del repositorio y usa Node.js 22.x. La configuración está en el `vercel.json` raíz.
 
-## 2. Express y PostgreSQL en Render
+- `web` es el servicio Next.js y recibe todo el tráfico del dominio público. Sus rutas `/api/*` reenvían las solicitudes del navegador a Express conservando la sesión.
+- `api` es un servicio Express interno. Su build ejecuta `npm run generate` y su punto de entrada exporta la aplicación. El enlace `PET_HOUSE_API_URL` está declarado en `web` y Vercel lo inyecta en sus funciones.
+- Los encabezados y las cookies de sesión de Express fluyen por el mismo dominio público. La API verifica los permisos y la titularidad de cada recurso.
 
-Abre el [Blueprint de Pet House en Render](https://dashboard.render.com/blueprint/new?repo=https%3A%2F%2Fgithub.com%2FCalepNeyra%2Fpet-house) y selecciona la rama principal que contiene `render.yaml`. El blueprint provisiona un servicio Node y una base PostgreSQL 17 en la misma región. PostgreSQL usa la red interna de Render y la API recibe `DATABASE_URL` a través del blueprint. El servicio aplica las migraciones antes de escuchar. Usa el hostname de Vercel previsto para `FRONTEND_ORIGINS` y actualízalo si Vercel asigna otro. Escribe orígenes HTTPS completos, sin barra final.
+## 2. PostgreSQL y variables
 
-Para cargar datos ficticios en un entorno de demostración, agrega `ENABLE_DEMO_SEED=1`, `DEMO_PASSWORD` y `DEMO_ADMIN_PASSWORD` en las variables privadas de Express. Usa contraseñas distintas y de al menos 16 caracteres. Tras el primer arranque correcto, retira estas tres variables y vuelve a desplegar. Los datos permanecen en PostgreSQL. Nunca agregues datos de pacientes reales a esta demostración.
+Usa PostgreSQL administrado con conectividad segura desde Vercel. Una base con acceso exclusivamente privado dentro de Render requiere una opción de conectividad autorizada o un proveedor de PostgreSQL accesible desde Vercel. La configuración del repositorio no cambia reglas de red ni provisiona la base.
 
-Comprueba `https://<servicio>.onrender.com/health` y confirma HTTP 200 con `database: connected`.
+| Variable | Configuración |
+|---|---|
+| `DATABASE_URL` | Conexión PostgreSQL segura, preferentemente con pool cuando lo ofrezca el proveedor. |
+| `JWT_SECRET` | Secreto aleatorio de al menos 32 caracteres para Express. |
+| `FRONTEND_ORIGINS` | Origen HTTPS exacto del proyecto, sin ruta ni barra final. Incluye explícitamente los orígenes de preview donde se probará la sesión. |
+| `PET_HOUSE_API_URL` | Vercel la configura a partir del enlace del servicio. |
+| `API_ORIGIN` | URL de Express para ejecución local o para la opción de frontend y API por separado. |
 
-## 3. Next.js en Vercel
+Guarda las credenciales en las variables privadas del proyecto. La tarea de build genera el cliente de Prisma. Aplica la migración desde un entorno de administración autorizado con `npm run migrate` en `api/` antes de probar la aplicación. Si necesitas datos ficticios, carga el seed de forma deliberada según la guía de ejecución, con credenciales de demostración separadas de las reales.
 
-Desde [Nuevo proyecto de Vercel](https://vercel.com/new), importa el repositorio existente y selecciona **Next.js** y fija **Root Directory** en `web`. Selecciona Node.js 22.x. Antes de construir, configura `API_ORIGIN` con la URL HTTPS de Express en Render, sin barra final. Actualiza `FRONTEND_ORIGINS` de Express con el dominio de producción exacto de Vercel y redepliega Express cuando corresponda. Un dominio de preview destinado a probar el acceso también debe estar en la lista explícita.
+## 3. Desarrollo local
 
-## 4. Validar el despliegue
+Docker Compose y los comandos separados del [README](../README.md) siguen disponibles. Para reproducir el enrutamiento multiservicio, inicia una base local, genera el cliente de Prisma en `api/`, y ejecuta `vercel dev --local` desde la raíz. Usa el origen local correspondiente en `FRONTEND_ORIGINS`. Vercel Dev suministra el enlace a la API a Next.js.
 
-1. Abre una ventana privada y verifica la portada y sus servicios.
-2. Comprueba `https://<proyecto>.vercel.app/api/health`. Debe indicar que la base está conectada.
-3. Inicia sesión a través de Vercel. Confirma que el navegador recibe la cookie segura de su propio dominio y que la sesión persiste al recargar.
-4. Reserva y cancela una cita de demostración. Comprueba que cambia también en administración. Abre los paneles de los tres roles.
-5. Registra las dos URLs, fecha, resultados y cualquier incidencia en `PROGRESS.md`.
+## 4. Verificar después de desplegar
 
-Los planes gratuitos de Render pueden suspender el servicio por inactividad y la base gratuita tiene vencimiento. Abre el sistema con anticipación el día de la exposición. Consulta las condiciones vigentes en [Render Free](https://render.com/docs/free).
+1. Abre la portada y confirma que carga su catálogo.
+2. Comprueba que `/api/health` devuelve HTTP 200 y `database: connected`.
+3. Inicia sesión y revisa que la cookie segura esté asociada al dominio público.
+4. Comprueba los tres roles con cuentas de prueba y realiza una reserva y cancelación.
+5. Registra la URL y el resultado en [PROGRESS.md](../PROGRESS.md).
 
-Fuentes oficiales del proceso de despliegue. [Render Blueprint](https://render.com/docs/blueprint-spec) · [Render PostgreSQL](https://render.com/docs/postgresql-creating-connecting) · [Vercel Monorepos](https://vercel.com/docs/monorepos)
+El [Blueprint de Render](https://dashboard.render.com/blueprint/new?repo=https%3A%2F%2Fgithub.com%2FCalepNeyra%2Fpet-house) se conserva para la opción de alojar Express y PostgreSQL en Render. Para esa opción, importa únicamente `web/` en Vercel y configura `API_ORIGIN` con el origen de la API de Render.
+
+[Servicios de Vercel](https://vercel.com/docs/services) · [Enlaces entre servicios](https://vercel.com/docs/services/bindings)

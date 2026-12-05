@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PublicNavigation } from "@/components/public-navigation";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
   return (
@@ -22,15 +23,7 @@ export function PublicHeader() {
     <header className="public-header">
       <div className="site-width header-inner">
         <Brand />
-        <nav className="public-nav" aria-label="Navegación principal">
-          <Link href="/">Inicio</Link>
-          <Link href="/#servicios">Servicios</Link>
-          <Link href="/#como-funciona">Cómo funciona</Link>
-        </nav>
-        <div className="header-actions">
-          <Link href="/ingresar" className="button button-text">Iniciar sesión</Link>
-          <Link href="/registro" className="button button-primary header-register">Crear cuenta</Link>
-        </div>
+        <PublicNavigation />
       </div>
     </header>
   );

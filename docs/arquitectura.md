@@ -3,15 +3,15 @@
 ```mermaid
 flowchart LR
     C["Navegador · cliente, veterinario o administrador"]
-    W["Next.js · Vercel · vistas y reescritura /api"]
-    A["Express · Render · validación, roles y reglas de negocio"]
-    P[("PostgreSQL · Render")]
+    W["Vercel · web · Next.js y rutas /api/*"]
+    A["Vercel · api · Express interno"]
+    P[("PostgreSQL administrado")]
     C -->|"HTTPS · sesión HttpOnly"| W
-    W -->|"HTTPS · reescritura de /api"| A
-    A -->|"Prisma y pg · red privada de Render"| P
+    W -->|"PET_HOUSE_API_URL · enlace interno"| A
+    A -->|"Prisma y pg · DATABASE_URL"| P
 ```
 
-`web/` y `api/` tienen sus propios manifiestos, lockfiles y comandos. El navegador pide `/api/*` a Next.js y su reescritura envía la solicitud a Express. El backend sigue siendo una aplicación independiente y puede diagnosticarse desde su endpoint propio `/health`. El navegador nunca recibe la URL de PostgreSQL ni el secreto JWT.
+`web/` y `api/` se construyen por separado dentro del mismo proyecto de Vercel. El navegador pide `/api/*` a Next.js, que llama a Express con la URL inyectada en tiempo de ejecución. Express sigue verificando la sesión y los permisos. Las credenciales de PostgreSQL y el JWT permanecen en el servidor. La alternativa con Express en Render y el desarrollo local usan `API_ORIGIN`.
 
 ## Flujo de una reserva
 
