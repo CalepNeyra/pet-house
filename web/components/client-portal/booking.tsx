@@ -11,7 +11,7 @@ import { PortalCalendar, PortalSelect } from "./fields";
 import { PortalHeading, useClientPortal } from "./shell";
 
 export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: string }) {
-  const { pets, services, appointments, refresh, report } = useClientPortal();
+  const { pets, services, refresh, report } = useClientPortal();
   const [step, setStep] = useState(0);
   const [pet, setPet] = useState(pets.some((item) => item.id === petId && item.active) ? petId ?? "" : "");
   const [service, setService] = useState(services.some((item) => item.id === serviceId && item.active) ? serviceId ?? "" : "");
@@ -34,12 +34,8 @@ export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: 
   const activeServices = services.filter((item) => item.active);
   const selectedPet = activePets.find(({ id }) => id === pet);
   const selectedService = activeServices.find(({ id }) => id === service);
-  const unavailableTimes = new Set(appointments.filter((visit) => visit.pet.id === pet && visit.status !== "CANCELLED").map((visit) => Date.parse(visit.slot.startsAt)));
   const now = Date.now();
-  const available = slots.filter(({ startsAt }) => {
-    const time = Date.parse(startsAt);
-    return time > now && !unavailableTimes.has(time);
-  });
+  const available = slots.filter(({ startsAt }) => Date.parse(startsAt) > now);
   const vets = [...new Map(available.map(({ vet }) => [vet.id, { value: vet.id, label: vet.user.name }])).values()]
     .sort((a, b) => a.label.localeCompare(b.label, "es-PE"));
   const selectedVet = vets.some(({ value }) => value === vet) ? vet : "";
@@ -52,11 +48,12 @@ export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: 
   const needsSlots = step >= 2 && !confirmation;
 
   useEffect(() => {
-    if (!needsSlots) return;
+    if (!needsSlots || !pet || !service) return;
     const controller = new AbortController();
     setSlotLoading(true);
     setSlotError("");
-    api<AvailableSlot[]>("/slots", "GET", undefined, controller.signal).then((data) => {
+    const params = new URLSearchParams({ petId: pet, serviceId: service });
+    api<AvailableSlot[]>("/slots?" + params, "GET", undefined, controller.signal).then((data) => {
       if (!controller.signal.aborted) setSlots(data);
     }).catch((failure) => {
       if (!controller.signal.aborted) setSlotError(report(failure));
@@ -64,7 +61,7 @@ export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: 
       if (!controller.signal.aborted) setSlotLoading(false);
     });
     return () => controller.abort();
-  }, [needsSlots, revision, report]);
+  }, [needsSlots, revision, pet, service, report]);
 
   useEffect(() => {
     if (previousStep.current !== step || confirmation) panel.current?.focus();
@@ -89,6 +86,7 @@ export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: 
     try {
       const appointment = await api<BookingReceipt>("/appointments", "POST", {
         petId: pet, serviceId: service, slotId: turn, reason: reason.trim(), expectedPriceCents: selectedService.priceCents,
+        expectedDurationMinutes: selectedService.durationMinutes,
       });
       if (!appointment.id || appointment.status !== "BOOKED") throw new Error("PetHouse no pudo confirmar el registro. Revisa Mis citas antes de volver a intentar.");
       setConfirmation(appointment);
@@ -99,6 +97,9 @@ export function BookingFlow({ petId, serviceId }: { petId?: string; serviceId?: 
         if (failure.details?.some(({ field }) => field === "priceCents")) {
           try { await refresh(); } catch (refreshFailure) { setError(report(refreshFailure)); setStep(1); }
         } else {
+          if (failure.details?.some(({ field }) => field === "durationMinutes")) {
+            try { await refresh(); } catch (refreshFailure) { setError(report(refreshFailure)); }
+          }
           setTurn(""); setStep(2); refreshSlots();
         }
       } else if (failure instanceof ApiError && failure.status === 404) {

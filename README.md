@@ -81,3 +81,5 @@ Se usa el valor local de `DEMO_PASSWORD`, salvo para administración si se confi
 - [Pruebas y guion de exposición](docs/pruebas.md)
 - [Configuración de Vercel y Render](docs/despliegue.md)
 - [Configuración de Google, Microsoft y Facebook](docs/autenticacion-externa.md)
+- [Portal veterinario y cuenta de demostración](docs/portal-veterinario.md)
+- [Portal administrativo y cuenta de demostración](docs/portal-administrativo.md)

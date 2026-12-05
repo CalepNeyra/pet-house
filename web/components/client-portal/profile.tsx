@@ -1,9 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { api, type User } from "@/lib/api";
 import { ActionForm, Block, field, type Run } from "../panel-ui";
 import { PortalHeading, useClientPortal } from "./shell";
+
+export function PasswordField({ name, label, current = false }: { name: string; label: string; current?: boolean }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  return <div className="portal-password-field">
+    <label htmlFor={id}>{label}</label>
+    <div>
+      <input id={id} name={name} type={visible ? "text" : "password"} autoComplete={current ? "current-password" : "new-password"} minLength={current ? undefined : 8} maxLength={72} required />
+      <button type="button" aria-label={`${visible ? "Ocultar" : "Mostrar"} ${label.toLocaleLowerCase("es-PE")}`} aria-controls={id} onClick={() => setVisible((value) => !value)}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
+    </div>
+  </div>;
+}
 
 export function ClientProfile() {
   const { user, updateUser, report } = useClientPortal();
@@ -49,9 +62,9 @@ export function ClientProfile() {
             if (newPassword !== data.get("confirmPassword")) throw new Error("Las contraseñas nuevas deben coincidir.");
             await api("/auth/password", "PUT", { currentPassword, newPassword });
           }}>
-            <label>Contraseña actual<input name="currentPassword" type="password" autoComplete="current-password" maxLength={72} required /></label>
-            <label>Nueva contraseña<input name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
-            <label>Confirmar nueva contraseña<input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required /></label>
+            <PasswordField name="currentPassword" label="Contraseña actual" current />
+            <PasswordField name="newPassword" label="Nueva contraseña" />
+            <PasswordField name="confirmPassword" label="Confirmación de contraseña" />
           </ActionForm> : <p>Tu cuenta usa un proveedor externo. Gestiona la contraseña desde ese proveedor.</p>}
       </Block>
     </div>

@@ -13,7 +13,7 @@ export type Service = { id: string; name: string; description: string; priceCent
 export type PublicService = Service & { durationMinutes: number };
 export type Slot = { id: string; startsAt: string; vet: Vet; active?: boolean; appointments?: { id: string }[] };
 export type Vaccine = { id: string; name: string; batch: string; appliedOn: string; nextDueOn: string | null };
-export type Clinical = { id: string; diagnosis: string; treatment: string; notes?: string | null; published?: boolean; updatedAt: string; vaccinations: Vaccine[] };
+export type Clinical = { id: string; diagnosis: string; treatment: string; instructions?: string | null; notes?: string | null; published?: boolean; updatedAt: string; vaccinations: Vaccine[] };
 export type Appointment = {
   id: string; status: "BOOKED" | "CANCELLED" | "COMPLETED"; reason: string;
   pet: Pick<Pet, "id" | "name" | "species"> & { owner: { name: string } };

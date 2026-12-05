@@ -26,5 +26,5 @@ flowchart LR
 - La API verifica los roles y el alcance de cada recurso. La interfaz también carga el panel correspondiente.
 - El cliente ve solo registros propios publicados. Las notas internas quedan restringidas al veterinario asignado. La administración supervisa citas y estadísticas.
 - El backend acepta orígenes explícitos, valida entradas JSON con Zod y devuelve errores centralizados. Las cookies de producción son `Secure`, `HttpOnly`, `SameSite=Lax` y tienen una vida de ocho horas. El cierre limpia la cookie. Desactivar la cuenta invalida su acceso en la siguiente solicitud.
-- Los turnos duran 30 minutos. Las horas se almacenan como instantes y se muestran en `America/Lima`. Las fechas clínicas se guardan como fechas de calendario.
+- La agenda se administra en intervalos de 30 minutos. Cada servicio tiene una duración configurable de 15 a 180 minutos y la reserva exige disponibilidad continua para toda la atención. Las horas se almacenan como instantes y se muestran en `America/Lima`. Las fechas clínicas se guardan como fechas de calendario.
 - Los precios son referenciales en soles. El sistema no procesa pagos.

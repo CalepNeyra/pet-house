@@ -23,11 +23,21 @@ Express expone las rutas desde su raíz. En el frontend se accede a las mismas r
 | PUT /appointments/:id/record | Veterinario asignado | Guarda historial y marca la atención |
 | POST /appointments/:id/vaccinations | Veterinario asignado | Añade vacuna a un historial existente |
 | GET, POST /admin/users | Administrador | Consulta y crea usuarios y veterinarios |
-| PUT /admin/users/:id | Administrador | Edita nombre, estado y especialidad |
+| PUT /admin/users/:id | Administrador | Edita nombre, correo, estado y especialidad |
 | GET, POST /admin/services | Administrador | Consulta y crea servicios |
 | PUT /admin/services/:id | Administrador | Edita o desactiva un servicio |
 | GET, POST /admin/slots | Administrador | Consulta o abre turnos |
 | PUT /admin/slots/:id | Administrador | Cierra o reabre un turno |
+| POST /admin/schedule/batch | Administrador | Publica jornadas o aplica bloqueos por profesional, fechas, días y horas |
+| GET /admin/overview | Administrador | Indicadores, actividad diaria y próximas atenciones |
+| GET /admin/appointments | Administrador | Lista paginada con filtros de fecha, estado, servicio y profesional |
+| GET /admin/appointments/:id/availability | Administrador | Candidatos para reasignar una cita según fecha, duración y profesional |
+| PUT /admin/appointments/:id/assignment | Administrador | Reasigna o reprograma una reserva mediante el identificador del turno |
+| GET /admin/pets | Administrador | Busca mascotas y titulares sin información clínica |
+| GET /admin/reports | Administrador | Estadísticas por periodo, fecha programada, estado y servicio |
+| GET, PUT /admin/settings | Administrador | Consulta y actualiza la ficha institucional interna |
+| GET, PUT /admin/profile | Administrador | Consulta y actualiza el perfil de la cuenta actual |
+| PUT /admin/profile/password | Administrador | Cambia la contraseña propia verificando la actual |
 
 ## Campos de escritura
 

@@ -22,6 +22,7 @@ export const account = registration.extend({
 }).refine((data) => data.role !== "VET" || data.specialty, { path: ["specialty"], message: "La especialidad es obligatoria." });
 export const accountUpdate = z.strictObject({
   name: text("Nombre", 100, 2),
+  email: email.optional(),
   active: z.boolean(),
   specialty: text("Especialidad", 100).optional(),
 });
@@ -45,6 +46,7 @@ export const service = z.strictObject({
   name: text("Nombre", 80, 2),
   description: text("Descripción", 500, 5),
   priceCents: z.number().int().min(0).max(1000000),
+  durationMinutes: z.number().int().min(15).max(180).multipleOf(15).optional(),
   active: z.boolean().default(true),
 });
 export const slotDurationMinutes = 30;
@@ -58,13 +60,17 @@ export const slotUpdate = z.strictObject({ active: z.boolean() });
 export const booking = z.strictObject({
   petId: id, serviceId: id, slotId: id, reason: text("Motivo", 500, 3),
   expectedPriceCents: service.shape.priceCents.optional(),
+  expectedDurationMinutes: service.shape.durationMinutes,
 });
+export const availabilityQuery = z.strictObject({ serviceId: id.optional(), petId: id.optional() });
 export const record = z.strictObject({
   diagnosis: text("Diagnóstico", 2000, 3),
   treatment: text("Tratamiento", 2000, 3),
+  instructions: text("Indicaciones", 2000).nullish(),
   notes: text("Notas", 2000).nullish(),
-  published: z.boolean().default(false),
+  published: z.boolean().optional(),
 });
+export const publication = z.strictObject({ published: z.boolean() });
 export const vaccination = z.strictObject({
   name: text("Vacuna", 120),
   batch: text("Lote", 80),

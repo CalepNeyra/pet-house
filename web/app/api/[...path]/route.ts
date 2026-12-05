@@ -1,3 +1,5 @@
+import { apiBase } from "@/lib/express-origin";
+
 const requestHeaders = ["content-type", "cookie", "origin", "sec-fetch-site", "access-control-request-method", "access-control-request-headers"];
 const responseHeaders = ["content-type", "retry-after", "ratelimit", "ratelimit-policy", "allow"];
 const maxBodyBytes = 24 * 1024;
@@ -18,18 +20,6 @@ function oauthRedirect(path: string[], location: string) {
 
 function failure(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-function apiBase() {
-  const address = process.env.PET_HOUSE_API_URL || process.env.API_ORIGIN ||
-    (process.env.VERCEL === "1" ? undefined : "http://127.0.0.1:4000");
-  if (!address) throw new Error("Falta el enlace con Express.");
-  const url = new URL(address);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("URL de Express inválida.");
-  }
-  if (!url.pathname.endsWith("/")) url.pathname += "/";
-  return url;
 }
 
 async function readBody(stream: ReadableStream<Uint8Array>) {

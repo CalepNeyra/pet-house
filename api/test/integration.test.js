@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { app } from "../src/app.js";
 import { db } from "../src/db.js";
 import { hashPassword } from "../src/security.js";
+import { limaDay, limaStart } from "../src/scheduling.js";
 
 const key = randomUUID().slice(0, 8);
 const password = "PetHouse-integration-test!";
@@ -29,6 +30,65 @@ function accountEmail(name) { return "test-" + key + "-" + name + "@pethouse.exa
 function target(path) { return base + path; }
 const halfHour = 1800000;
 const future = (hours) => new Date(Math.floor((Date.now() + hours * 3600000) / halfHour) * halfHour);
+
+test("autoriza el portal administrativo y sincroniza horarios, duración, asignación y reportes", async () => {
+  for (const path of ["/overview", "/appointments", "/pets", "/users", "/services", "/slots", "/reports", "/settings", "/profile"]) {
+    assert.equal((await call("/admin" + path)).status, 401);
+    for (const actor of ["client", "vet"]) assert.equal((await call("/admin" + path, "GET", undefined, actor)).status, 403);
+  }
+  const newService = { name: "Prueba " + key + " 60", description: "Consulta con duración administrable.", priceCents: 6800, durationMinutes: 60, active: true };
+  assert.equal((await call("/admin/services", "POST", { ...newService, durationMinutes: 20 }, "admin")).status, 400);
+  const savedService = await call("/admin/services", "POST", newService, "admin");
+  assert.equal(savedService.status, 201);
+  const serviceId = savedService.json.id;
+  assert.equal((await call("/services/" + serviceId)).json.durationMinutes, 60);
+
+  const day = limaDay(future(96));
+  const date = limaStart(day);
+  const schedule = { from: day, to: day, start: "09:00", end: "12:00", weekdays: [date.getUTCDay()], mode: "OPEN" };
+  const planned = await call("/admin/schedule/batch", "POST", { ...schedule, vetId: vetProfile, breakStart: "10:30", breakEnd: "11:00" }, "admin");
+  assert.equal(planned.status, 200);
+  assert.equal(planned.json.considered, 6);
+  assert.equal((await call("/admin/schedule/batch", "POST", { ...schedule, vetId: otherVetProfile }, "admin")).status, 200);
+  const slotsFor = async (actor, id) => (await call("/slots?serviceId=" + serviceId + "&petId=" + id, "GET", undefined, actor)).json;
+  const scheduled = (await slotsFor("client", pet.id)).filter((item) => limaDay(new Date(item.startsAt)) === day && item.vet.id === vetProfile);
+  assert.deepEqual(scheduled.map((item) => item.startsAt.slice(11, 16)), ["14:00", "14:30", "16:00"]);
+  const requested = { petId: pet.id, serviceId, slotId: scheduled[0].id, reason: "Reserva con duración real." };
+  assert.equal((await call("/appointments", "POST", { ...requested, expectedDurationMinutes: 30 }, "client")).status, 409);
+  const result = await call("/appointments", "POST", { ...requested, expectedDurationMinutes: 60, expectedPriceCents: 6800 }, "client");
+  assert.equal(result.status, 201);
+  const visitId = result.json.id;
+  assert.equal(result.json.durationMinutes, 60);
+  assert.equal((await slotsFor("client", pet.id)).some((item) => item.id === scheduled[1].id), false);
+  const blocked = await call("/admin/schedule/batch", "POST", { ...schedule, vetId: vetProfile, mode: "BLOCK", start: "09:30", end: "10:00" }, "admin");
+  assert.equal(blocked.status, 409);
+  const action = "/admin/appointments/" + visitId;
+  const alternate = await call(action + "/availability?day=" + day + "&vetId=" + otherVetProfile, "GET", undefined, "admin");
+  assert.equal(alternate.status, 200);
+  const move = { slotId: alternate.json[0].id };
+  assert.equal((await call(action + "/assignment", "PUT", move, "vet")).status, 403);
+  assert.equal((await call(action + "/assignment", "PUT", move, "client")).status, 403);
+  assert.equal((await call(action + "/assignment", "PUT", move, "admin")).json.slot.vet.id, otherVetProfile);
+  const visible = async (actor) => (await call("/appointments", "GET", undefined, actor)).json.find((item) => item.id === visitId);
+  assert.equal(await visible("vet"), undefined);
+  assert.equal((await visible("vettwo")).id, visitId);
+  assert.equal((await visible("client")).slot.vet.id, otherVetProfile);
+  const list = await call("/admin/appointments?from=" + day + "&to=" + day + "&status=BOOKED&serviceId=" + serviceId + "&vetId=" + otherVetProfile, "GET", undefined, "admin");
+  assert.deepEqual(list.json.items.map(({ id }) => id), [visitId]);
+  assert.equal(Object.hasOwn(list.json.items[0], "record"), false);
+  assert.equal((await call("/admin/pets?ownerId=" + client.id, "GET", undefined, "admin")).json.items.find(({ id }) => id === pet.id).owner.email, client.email);
+  const overview = (await call("/admin/overview", "GET", undefined, "admin")).json;
+  assert.ok(overview.vetsActive >= 2 && overview.clients >= 2 && overview.pets >= 2);
+  assert.equal((await call("/appointments/" + visitId + "/cancel", "POST", undefined, "admin")).status, 204);
+  const report = await call("/admin/reports?from=" + day + "&to=" + day, "GET", undefined, "admin");
+  assert.ok(report.json.services.some(({ name, count }) => name === newService.name && count === 1));
+  assert.ok(report.json.totals.CANCELLED >= 1);
+  assert.equal((await call("/appointments/" + visitId + "/record", "PUT", { diagnosis: "Privado", treatment: "Privado" }, "admin")).status, 403);
+  assert.equal((await call("/appointments/" + visitId + "/vaccinations", "POST", {}, "admin")).status, 403);
+  assert.equal((await call("/admin/profile", "PUT", { name: "Administración de prueba" }, "admin")).json.id, admin.id);
+  assert.equal((await call("/admin/profile/password", "PUT", { currentPassword: "incorrecta", newPassword: password }, "admin")).status, 400);
+  assert.equal((await call("/admin/profile/password", "PUT", { currentPassword: password, newPassword: password + "-actualizada" }, "admin")).status, 204);
+});
 
 async function call(path, method = "GET", body, actor, extra = {}) {
   const headers = { ...extra };
@@ -212,12 +272,16 @@ test("aísla mascotas, acepta una sola reserva y vuelve a liberar el turno", asy
 });
 
 test("verifica autoría veterinaria, publicación selectiva e historial de vacunación", async () => {
+  assert.equal((await call("/vet/profile")).status, 401);
+  for (const actor of ["admin", "client"]) assert.equal((await call("/vet/profile", "GET", undefined, actor)).status, 403);
+  assert.equal((await call("/vet/profile", "GET", undefined, "vet")).json.specialty, "Consulta general");
+  assert.equal((await call("/pets", "GET", undefined, "vettwo")).json.length, 0);
   const prior = await db.slot.create({ data: { vetId: vetProfile, startsAt: future(-4) } });
   clinicalAppointment = await db.appointment.create({
     data: { slotId: prior.id, petId: pet.id, serviceId: service.id, reason: "Consulta previa." },
   });
   const uri = "/appointments/" + clinicalAppointment.id;
-  const chart = { diagnosis: "Paciente estable.", treatment: "Control domiciliario.", notes: "Información interna.", published: false };
+  const chart = { diagnosis: "Paciente estable.", treatment: "Control domiciliario.", instructions: "Revisar las indicaciones de la visita.", notes: "Información interna." };
   assert.equal((await call(uri + "/record", "PUT", chart, "client")).status, 403);
   assert.equal((await call(uri + "/record", "PUT", chart, "vettwo")).status, 404);
   assert.equal((await call(uri + "/record", "PUT", chart, "vet")).status, 200);
@@ -225,14 +289,24 @@ test("verifica autoría veterinaria, publicación selectiva e historial de vacun
   assert.equal((await call("/appointments", "GET", undefined, "vet")).json.find((item) => item.id === clinicalAppointment.id).status, "COMPLETED");
   const applied = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const vaccine = { name: "Vacuna de demostración", batch: "FICTICIO", appliedOn: applied };
+  assert.equal((await call(uri + "/vaccinations", "POST", vaccine, "vettwo")).status, 404);
+  assert.equal((await call(uri + "/vaccinations", "POST", vaccine, "client")).status, 403);
   assert.equal((await call(uri + "/vaccinations", "POST", vaccine, "vet")).status, 201);
-  assert.equal((await call(uri + "/record", "PUT", { ...chart, diagnosis: "Paciente en buen estado.", published: true }, "vet")).status, 200);
+  assert.equal((await call(uri + "/publication", "PUT", { published: true }, "client")).status, 403);
+  assert.equal((await call(uri + "/publication", "PUT", { published: true }, "vettwo")).status, 404);
+  assert.equal((await call(uri + "/publication", "PUT", {}, "vet")).status, 400);
+  assert.equal((await call(uri + "/publication", "PUT", { published: true }, "vet")).json.published, true);
+  assert.equal((await call(uri + "/record", "PUT", { ...chart, diagnosis: "Paciente en buen estado." }, "vet")).json.published, true);
   const published = (await call("/history", "GET", undefined, "client")).json[0];
   assert.equal(published.record.diagnosis, "Paciente en buen estado.");
+  assert.equal(published.record.instructions, chart.instructions);
   assert.equal(published.record.vaccinations[0].batch, "FICTICIO");
   assert.equal(Object.hasOwn(published.record, "notes"), false);
   assert.equal((await call("/history", "GET", undefined, "stranger")).json.length, 0);
   assert.equal((await call("/history", "GET", undefined, "vettwo")).json.length, 0);
+  assert.equal((await call(uri + "/publication", "PUT", { published: false }, "vet")).json.published, false);
+  assert.equal((await call("/history", "GET", undefined, "client")).json.length, 0);
+  assert.equal((await call(uri + "/publication", "PUT", { published: true }, "vet")).json.published, true);
   assert.equal((await call("/pets", "GET", undefined, "vet")).json[0].owner.name, "client");
   assert.equal((await call("/pets/" + pet.id, "DELETE", undefined, "client")).status, 204);
   assert.equal((await call("/history", "GET", undefined, "client")).json.length, 1);

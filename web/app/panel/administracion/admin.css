@@ -1,0 +1,52 @@
+.admin-portal .portal-nav-item { padding-block: 8px; }
+.admin-portal .portal-content { gap: 15px; }
+.admin-portal .portal-topbar { background: #f9fcfa; }
+.admin-portal .panel-block { padding: clamp(13px, 2vw, 21px); min-width: 0; }
+.admin-dashboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.admin-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; list-style: none; padding: 0; margin: 0; }
+.admin-metrics a { display: flex; min-height: 82px; gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--stroke); border-radius: 10px; background: white; color: var(--deep); transition: border-color 180ms, background-color 180ms; }
+.admin-metrics a:hover { background: #f7fcf9; border-color: var(--green); }
+.admin-metrics a > span:nth-child(2) { flex: 1; font-size: .81rem; line-height: 1.3; }
+.admin-metrics a > svg { flex: none; }
+.admin-metrics strong { display: block; margin-bottom: 3px; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.admin-chart { margin: 0; }
+.admin-chart-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); list-style: none; margin: 0; padding: 6px 0; }
+.admin-chart-days li { display: grid; justify-items: center; gap: 6px; font-size: .78rem; color: var(--muted); background: linear-gradient(var(--stroke), var(--stroke)) no-repeat left bottom 24px / 100% 1px; }
+.admin-chart-bar { display: flex; flex-direction: column-reverse; width: min(24px, 65%); height: 110px; }
+.admin-bar-booked { background: #207352; }
+.admin-bar-completed { background: #7cb697; }
+.admin-bar-cancelled { background: #b77971; }
+.admin-chart figcaption, .admin-chart figcaption span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.admin-chart figcaption { gap: 10px; margin-block: 7px; font-size: .78rem; }
+.admin-chart figcaption i { width: 10px; height: 10px; border-radius: 2px; }
+.admin-inline-link { display: inline-flex; align-items: center; gap: 6px; color: var(--green-hover); font-weight: 650; margin-top: 8px; }
+.admin-inline-link:hover { text-decoration: underline; }
+.admin-filters, .admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); gap: 10px; align-items: end; }
+.admin-portal label:not(.checkbox-label) { display: grid; gap: 4px; color: var(--deep); font-weight: 600; font-size: .88rem; }
+.admin-portal :is(input, select, textarea):not([type=checkbox]) { min-width: 0; width: 100%; min-height: 43px; }
+.admin-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-form-wide { grid-column: 1 / -1; }
+.admin-weekdays { display: flex; flex-wrap: wrap; gap: 7px; border: 0; padding: 0; margin: 0; }
+.admin-weekdays legend { font-weight: 640; margin-bottom: 7px; }
+.admin-portal .admin-weekdays label { display: flex; align-items: center; gap: 6px; padding: 7px; border: 1px solid var(--stroke); border-radius: 7px; }
+.admin-list { padding: 0; list-style: none; margin: 0; }
+.admin-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; padding: 10px 0; border-bottom: 1px solid var(--stroke); overflow-wrap: anywhere; }
+.admin-list li:last-child { border-bottom: 0; }
+.admin-list li > :first-child { flex: 1; min-width: min(100%, 165px); }
+.admin-list li > div:not(.admin-row-actions) { display: grid; gap: 3px; }
+.admin-list li div > span:not(.status) { color: var(--muted); font-size: .86rem; }
+.admin-list time { white-space: nowrap; }
+.admin-row-actions, .admin-pagination { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.admin-pagination { margin-top: 10px; color: var(--muted); font-size: .86rem; }
+.admin-pagination span { margin-inline-end: auto; }
+.admin-portal :is(.admin-filters, .stack-form) + .button { margin-top: 8px; }
+.admin-portal .admin-filters + .admin-list { margin-top: 8px; }
+@media (max-width: 1100px) { .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .admin-dashboard { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 500px) {
+  .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-metrics a > svg:last-child { display: none; }
+  .admin-metrics .row-icon { width: 28px; height: 28px; flex: none; }
+  .admin-row-actions { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .admin-portal *, .admin-portal *::before, .admin-portal *::after { transition-duration: 0s !important; } }

@@ -8,12 +8,12 @@ import { oauth } from "./oauth-routes.js";
 
 export const auth = Router();
 auth.use("/oauth", oauth);
-const limiter = rateLimit({
+export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: "draft-8", legacyHeaders: false,
   message: { error: "Demasiados intentos. Vuelve a intentarlo más tarde." },
 });
 
-auth.post("/register", limiter, async (req, res) => {
+auth.post("/register", authLimiter, async (req, res) => {
   const { name, email, password } = parse(registration, req.body);
   const user = await db.user.create({
     data: { name, email, passwordHash: await hashPassword(password), role: "CLIENT" }, select: publicUser,
@@ -22,7 +22,7 @@ auth.post("/register", limiter, async (req, res) => {
   res.status(201).json(user);
 });
 
-auth.post("/login", limiter, async (req, res) => {
+auth.post("/login", authLimiter, async (req, res) => {
   const { email, password } = parse(login, req.body);
   const account = await db.user.findUnique({ where: { email } });
   const valid = await comparePassword(account, password);
@@ -37,28 +37,32 @@ auth.get("/me", authenticate, (req, res) => res.json(req.user));
 
 const client = allow("CLIENT");
 
-auth.get("/profile", authenticate, client, async (req, res) => {
+export async function readProfile(req, res) {
   const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: { passwordHash: true } });
   res.json({ ...req.user, hasLocalPassword: Boolean(account.passwordHash) });
-});
+}
 
-auth.put("/profile", authenticate, client, async (req, res) => {
+export async function saveProfile(req, res) {
   const data = parse(profileUpdate, req.body);
-  res.json(await db.user.update({ where: { id: req.user.id, role: "CLIENT", active: true }, data, select: publicUser }));
-});
+  res.json(await db.user.update({ where: { id: req.user.id, role: req.user.role, active: true }, data, select: publicUser }));
+}
 
-auth.put("/password", authenticate, client, limiter, async (req, res) => {
+export async function changePassword(req, res) {
   const { currentPassword, newPassword } = parse(passwordUpdate, req.body);
   const account = await db.user.findUniqueOrThrow({ where: { id: req.user.id }, select: { passwordHash: true } });
   if (!account.passwordHash) throw new HttpError(409, "Gestiona tu contraseña en tu proveedor de acceso.");
   if (!await comparePassword(account, currentPassword)) throw new HttpError(400, "La contraseña actual es incorrecta.");
   const result = await db.user.updateMany({
-    where: { id: req.user.id, role: "CLIENT", active: true, passwordHash: account.passwordHash },
+    where: { id: req.user.id, role: req.user.role, active: true, passwordHash: account.passwordHash },
     data: { passwordHash: await hashPassword(newPassword) },
   });
   if (!result.count) throw new HttpError(409, "La contraseña cambió. Vuelve a intentarlo.");
   res.status(204).end();
-});
+}
+
+auth.get("/profile", authenticate, client, readProfile);
+auth.put("/profile", authenticate, client, saveProfile);
+auth.put("/password", authenticate, client, authLimiter, changePassword);
 
 auth.post("/logout", (_req, res) => {
   clearSession(res);

@@ -243,3 +243,42 @@ El total suma los pesos de las filas en estado **Completado**. Los estados dispo
 - Archivos. `web/components/client-portal/{booking,booking-steps,fields,shell}.tsx`, `web/app/panel/cliente/{booking.css,portal.css,layout.tsx}`, `web/lib/api.ts`, `api/src/{care-routes,validation}.js`, `api/test/integration.test.js` y este registro. La mejora no requiere migración.
 - Pruebas. Pasó la compilación de producción y TypeScript. Pasaron 11/11 pruebas de integración. Se verificó por HTTP contra Next.js, Express y PostgreSQL la consulta de turno, el aislamiento del cliente, el cambio de precio, una sola reserva concurrente, el comprobante, la consulta de Mis citas y la cancelación. Las pruebas de componentes comprobaron los cuatro pasos, la conservación de datos, el filtro, las franjas de Lima y el éxito condicionado a la respuesta. Se revisaron las reglas responsive a 375, 768, 1024 y 1440 px y movimiento reducido.
 - Pendientes. El permiso del navegador sigue bloqueando la comprobación visual, por teclado y táctil del asistente. Continúan pendientes la validación del despliegue y de proveedores externos con sus credenciales reales.
+
+
+## Intervención 20 · Pulido del portal cliente y portal veterinario
+
+- Fecha. 4 de diciembre de 2026, hora de Lima.
+- Avance general. Anterior 76 %. Actual 76 %. La implementación local del portal veterinario amplía el alcance funcional. La matriz general mantiene abiertos los hitos de verificación visual y despliegue.
+
+### Portal cliente
+
+- Se pulieron la alineación, los espacios y la iconografía del portal privado. Las citas separan fecha, hora y profesional. El historial muestra las indicaciones publicadas y las vacunas distinguen dosis aplicadas, próximas, para hoy, vencidas y anteriores. Mi perfil permite mostrar u ocultar cada contraseña de forma independiente.
+- El asistente conserva sus cuatro pasos y sus llamadas a Express. Se revisaron los estados de carga, error y ausencia de datos, así como las reglas de adaptación de las acciones y la navegación. Las mascotas conservan el icono por especie mientras se define el almacenamiento de fotografías.
+
+### Portal veterinario
+
+- Se habilitaron Inicio, Mi agenda, Pacientes, Consultas, Historial clínico, Vacunación, Mi perfil y Cerrar sesión. Los datos y recuentos provienen de Express y se limitan al profesional autenticado. La agenda emplea America/Lima.
+- El profesional puede atender citas asignadas, guardar diagnóstico, tratamiento, indicaciones y notas internas, registrar vacunas, publicar y retirar registros. Un registro nuevo queda en borrador. El titular ve el historial y las vacunas al publicarse. Las notas internas se reservan al profesional asignado.
+- Next.js valida la sesión y el rol al servir el portal. Express verifica además el rol y la asignación para cada operación clínica. Administración gestiona las cuentas profesionales y el registro público conserva el rol cliente. La cuenta independiente de demostración y su preparación local están documentadas en `docs/portal-veterinario.md`.
+- Se corrigió la pérdida del estado de publicación al editar una ficha sin cambiar su visibilidad. Las indicaciones para la familia tienen ahora un campo distinto al de las notas internas mediante una migración aditiva.
+
+### Archivos y pruebas
+
+- Cliente y estructura compartida. `web/components/client-portal/{care,profile,shell,ui}.tsx`, `web/lib/client-portal.ts`, `web/app/panel/cliente/portal.css` y `web/components/private-portal.tsx`.
+- Veterinaria e integración web. `web/app/panel/veterinario/`, `web/components/vet-portal/`, `web/lib/{api,express-origin,server-session,vet-portal}.ts`, `web/app/api/[...path]/route.ts`, `web/app/panel/[role]/page.tsx` y `web/components/panel.tsx`. Se retiró `web/components/vet-sections.tsx`.
+- API y preparación local. `api/src/{app,care-routes,validation}.js`, `api/prisma/schema.prisma`, `api/prisma/migrations/20261204030000_clinical_instructions/`, `api/prisma/seed-vet-demo.js`, `api/package.json`, `api/.env.example`, `api/test/integration.test.js`, `docs/portal-veterinario.md` y `README.md`.
+- Pasaron la generación de Prisma, las cinco migraciones en una base aislada, la compilación de producción con TypeScript y las 11 pruebas de integración. Las pruebas de lógica comprobaron los cambios de día en Lima y los estados de vacunación.
+- En la vista local se verificaron por HTTP las siete secciones veterinarias, la consulta individual, ocho rutas del portal cliente, las redirecciones y restricciones por rol. Se registró y retiró una publicación clínica con vacuna en PostgreSQL. Se comprobó que el titular solo la recibe mientras está publicada y que la respuesta excluye las notas internas. Se retiraron los datos temporales de la prueba y se conservó la cuenta de demostración.
+- Pendientes. El acceso al navegador local sigue bloqueando la comprobación visual, táctil y por teclado. Se revisaron las reglas responsive a 375, 768, 1024 y 1440 px. Continúan pendientes el almacenamiento seguro de fotografías, la validación del despliegue y la verificación de proveedores externos con credenciales reales.
+
+
+## Intervención 21 · Portal administrativo independiente
+
+- Fecha. 4 de diciembre de 2026, hora de Lima.
+- Avance general. Anterior 76 %. Actual 76 %. El tercer portal ya funciona en la vista local. La ponderación general conserva los pendientes de revisión visual y despliegue.
+- Portal. Se reemplazó el panel genérico por once rutas de Administración, incluida la bandeja existente de Consultas recibidas. El inicio muestra indicadores calculados desde PostgreSQL, actividad de citas, próximas atenciones y accesos de trabajo. Se reutilizó la navegación privada.
+- Gestión. Administración filtra, reasigna, reprograma y cancela reservas, administra las cuentas de veterinarios y clientes, y consulta mascotas y titulares. Los servicios se gestionan con precio, duración y visibilidad. Los horarios admiten jornadas por profesional, rango y días, con descansos y bloqueos. Se incorporaron reportes por periodo, configuración interna de la clínica y perfil propio con cambio de contraseña.
+- Integración y seguridad. Next.js valida la sesión al servir las rutas. Express exige el rol ADMIN y conserva las operaciones clínicas bajo control veterinario. La reserva del cliente consulta disponibilidad por servicio y mascota. Express comprueba el intervalo completo y conflictos al reservar o reasignar. Se conservan los registros históricos y la duración original de las citas. La nueva cuenta local y el guion de prueba están en `docs/portal-administrativo.md`.
+- Archivos. `web/app/panel/administracion/`, `web/components/admin-portal/`, `web/lib/admin-portal.ts`, `web/components/client-portal/{booking,profile}.tsx`, `api/src/{admin-routes,admin-operations,admin-schedule,scheduling,app,auth-routes,care-routes,validation}.js`, `api/prisma/schema.prisma`, `api/prisma/migrations/20261204040000_administration/`, `api/prisma/seed-admin-demo.js`, `api/package.json`, `api/test/integration.test.js`, `README.md` y documentación. Se retiraron la ruta genérica y sus componentes administrativos reemplazados.
+- Pruebas. Pasaron generación de Prisma, seis migraciones, compilación de producción con TypeScript y 12/12 pruebas de integración. Se validaron los tres roles, la protección clínica, jornadas y descansos, reservas de 60 minutos, conflictos al bloquear, reasignación visible solo para los usuarios correspondientes, cancelación y reportes. En la vista local se verificaron por HTTP once páginas administrativas, diez consultas API, restricciones, redirecciones y persistencia de configuración.
+- Pendientes. Revisión visual, táctil y por teclado en navegador, despliegue y validación en la nube. La ficha institucional se guarda en el portal administrativo.

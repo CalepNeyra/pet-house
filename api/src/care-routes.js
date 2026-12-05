@@ -2,21 +2,15 @@ import { Router } from "express";
 import { db } from "./db.js";
 import { HttpError, parse } from "./errors.js";
 import { allow } from "./security.js";
-import { booking, id, pet, record, slotDurationMinutes, vaccination } from "./validation.js";
+import { availabilityQuery, booking, id, pet, publication, record, vaccination } from "./validation.js";
+import { appointmentDetails, availableSlots, isolation, requireSlot } from "./scheduling.js";
 
 export const care = Router();
 const client = allow("CLIENT");
 const vet = allow("VET");
-const isolation = { isolationLevel: "Serializable" };
 const cancellationLead = 2 * 60 * 60 * 1000;
-const vetSummary = { id: true, specialty: true, user: { select: { name: true } } };
-const appointmentDetails = {
-  pet: { select: { id: true, name: true, species: true, owner: { select: { name: true } } } },
-  service: { select: { name: true } },
-  slot: { select: { startsAt: true, vet: { select: vetSummary } } },
-};
 const clientRecord = {
-  id: true, diagnosis: true, treatment: true, updatedAt: true,
+  id: true, diagnosis: true, treatment: true, instructions: true, updatedAt: true,
   vaccinations: { orderBy: { appliedOn: "desc" } },
 };
 const vetRecord = { ...clientRecord, notes: true, published: true };
@@ -35,6 +29,12 @@ async function scopedAppointment(tx, appointmentId, user) {
   if (!appointment) throw new HttpError(404, "Cita no encontrada.");
   return appointment;
 }
+
+care.get("/vet/profile", vet, async (req, res) => {
+  const profile = await db.vetProfile.findUnique({ where: { userId: req.user.id }, select: { specialty: true } });
+  if (!profile) throw new HttpError(404, "Tu cuenta no tiene un perfil veterinario autorizado.");
+  res.json({ ...req.user, specialty: profile.specialty });
+});
 
 care.get("/pets", allow("CLIENT", "VET"), async (req, res) => {
   const where = req.user.role === "CLIENT"
@@ -74,15 +74,15 @@ care.delete("/pets/:id", client, async (req, res) => {
   res.status(204).end();
 });
 
-care.get("/slots", client, async (_req, res) => {
-  const available = await db.slot.findMany({
-    where: { active: true, startsAt: { gt: new Date() }, vet: { user: { active: true } },
-      appointments: { none: { status: { in: ["BOOKED", "COMPLETED"] } } },
-    },
-    select: { id: true, startsAt: true, vet: { select: vetSummary } },
-    orderBy: { startsAt: "asc" },
-  });
-  res.json(available.map((slot) => ({ ...slot, durationMinutes: slotDurationMinutes })));
+care.get("/slots", client, async (req, res) => {
+  const { serviceId, petId } = parse(availabilityQuery, req.query);
+  const [service, owned] = await Promise.all([
+    serviceId && db.service.findFirst({ where: { id: serviceId, active: true }, select: { durationMinutes: true } }),
+    petId && db.pet.findFirst({ where: { id: petId, ownerId: req.user.id, active: true }, select: { id: true } }),
+  ]);
+  if (serviceId && !service) throw new HttpError(404, "Servicio activo no encontrado.");
+  if (petId && !owned) throw new HttpError(404, "Mascota activa no encontrada.");
+  res.json(await availableSlots(db, { durationMinutes: service?.durationMinutes, petId }));
 });
 
 care.get("/appointments", async (req, res) => {
@@ -94,28 +94,22 @@ care.get("/appointments", async (req, res) => {
 });
 
 care.post("/appointments", client, async (req, res) => {
-  const { expectedPriceCents, ...data } = parse(booking, req.body);
+  const { expectedPriceCents, expectedDurationMinutes, ...data } = parse(booking, req.body);
   const appointment = await db.$transaction(async (tx) => {
     const ownedPet = await tx.pet.findFirst({ where: { id: data.petId, ownerId: req.user.id, active: true } });
     if (!ownedPet) throw new HttpError(404, "Mascota activa no encontrada.");
-    const service = await tx.service.findFirst({ where: { id: data.serviceId, active: true }, select: { priceCents: true } });
+    const service = await tx.service.findFirst({ where: { id: data.serviceId, active: true }, select: { priceCents: true, durationMinutes: true } });
     if (!service) throw new HttpError(404, "Servicio activo no encontrado.");
     if (expectedPriceCents !== undefined && expectedPriceCents !== service.priceCents) {
       const message = "El precio del servicio cambió. Revisa el importe actualizado antes de confirmar.";
       throw new HttpError(409, message, [{ field: "priceCents", message }]);
     }
-    const slot = await tx.slot.findFirst({
-      where: { id: data.slotId, active: true, startsAt: { gt: new Date() }, vet: { user: { active: true } } },
-    });
-    if (!slot) throw new HttpError(409, "El turno ya no está disponible.");
-    if (await tx.appointment.findFirst({
-      where: {
-        status: { in: ["BOOKED", "COMPLETED"] },
-        OR: [{ slotId: data.slotId }, { petId: data.petId, slot: { startsAt: slot.startsAt } }],
-      },
-    })) throw new HttpError(409, "El turno o la mascota ya tienen una cita en ese horario.");
-    const created = await tx.appointment.create({ data, include: appointmentDetails });
-    return { ...created, priceCents: service.priceCents, durationMinutes: slotDurationMinutes };
+    if (expectedDurationMinutes !== undefined && expectedDurationMinutes !== service.durationMinutes) {
+      const message = "La duración del servicio cambió. Selecciona un horario para la nueva duración.";
+      throw new HttpError(409, message, [{ field: "durationMinutes", message }]);
+    }
+    await requireSlot(tx, { ...data, durationMinutes: service.durationMinutes });
+    return tx.appointment.create({ data: { ...data, ...service }, include: appointmentDetails });
   }, isolation);
   res.status(201).json(appointment);
 });
@@ -166,8 +160,19 @@ care.post("/appointments/:id/vaccinations", vet, async (req, res) => {
   const appointmentId = parse(id, req.params.id);
   const data = parse(vaccination, req.body);
   const appointment = await scopedAppointment(db, appointmentId, req.user);
-  if (!appointment.record) throw new HttpError(409, "Guarda el historial de la consulta antes de registrar una vacuna.");
+  if (appointment.status !== "COMPLETED" || !appointment.record) throw new HttpError(409, "Guarda el historial de la consulta antes de registrar una vacuna.");
   res.status(201).json(await db.vaccination.create({ data: { ...data, recordId: appointment.record.id } }));
+});
+
+care.put("/appointments/:id/publication", vet, async (req, res) => {
+  const appointmentId = parse(id, req.params.id);
+  const { published } = parse(publication, req.body);
+  const chart = await db.$transaction(async (tx) => {
+    const appointment = await scopedAppointment(tx, appointmentId, req.user);
+    if (appointment.status !== "COMPLETED" || !appointment.record) throw new HttpError(409, "Guarda la atención antes de cambiar su publicación.");
+    return tx.clinicalRecord.update({ where: { appointmentId }, data: { published }, select: vetRecord });
+  }, isolation);
+  res.json(chart);
 });
 
 care.get("/dashboard", async (req, res) => {

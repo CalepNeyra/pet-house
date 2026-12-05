@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, PawPrint, Syringe } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardPlus, PawPrint, Syringe } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -106,8 +106,8 @@ export function ClinicalRecords({ visits }: { visits: Appointment[] }) {
   const sorted = newestVisits(visits.filter((visit) => visit.record));
   if (!sorted.length) return <Empty>Todavía no hay registros clínicos publicados para esta vista.</Empty>;
   return <div className="portal-records">{sorted.map(({ id, pet, service, slot, record }) => record && <article key={id} className="panel-block">
-    <h3>{pet.name} · {service.name}</h3><p>{showDateTime(slot.startsAt)} · {slot.vet.user.name}</p>
-    <dl className="portal-facts"><div><dt>Diagnóstico</dt><dd>{record.diagnosis}</dd></div><div><dt>Tratamiento</dt><dd>{record.treatment}</dd></div></dl>
+    <div className="portal-record-label"><span className="row-icon"><ClipboardPlus size={19} aria-hidden="true" /></span><div><h3>{pet.name} · {service.name}</h3><p className="portal-visit-meta"><time dateTime={slot.startsAt}>{showDateTime(slot.startsAt)}</time><span>{slot.vet.user.name}</span></p></div></div>
+    <dl className="portal-facts"><div><dt>Diagnóstico</dt><dd>{record.diagnosis}</dd></div><div><dt>Tratamiento</dt><dd>{record.treatment}</dd></div>{record.instructions && <div><dt>Indicaciones</dt><dd>{record.instructions}</dd></div>}</dl>
   </article>)}</div>;
 }
 
@@ -115,7 +115,7 @@ export function VaccineRecords({ visits }: { visits: Appointment[] }) {
   const entries = vaccineEntries(visits);
   if (!entries.length) return <Empty>Todavía no hay vacunas publicadas para esta vista.</Empty>;
   return <div className="portal-records">{entries.map(({ vaccine, visit, status }) => <article key={vaccine.id} className="panel-block">
-    <div className="portal-record-title"><h3>{vaccine.name} · {visit.pet.name}</h3><span className={`status ${status === "Vencida" ? "status-cancelled" : status === "Aplicada" ? "status-completed" : ""}`}>{status}</span></div>
+    <div className="portal-record-title"><div className="portal-record-label"><span className="row-icon"><Syringe size={19} aria-hidden="true" /></span><div><h3>{vaccine.name}</h3><p>{visit.pet.name}</p></div></div><span className={`status ${status === "Vencida" ? "status-cancelled" : status === "Aplicada" ? "status-completed" : status === "Próxima" || status === "Para hoy" ? "status-booked" : ""}`}>{status}</span></div>
     <dl className="portal-facts"><div><dt>Aplicación</dt><dd>{showDate(vaccine.appliedOn)}</dd></div><div><dt>Próxima dosis</dt><dd>{vaccine.nextDueOn ? showDate(vaccine.nextDueOn) : "Sin fecha registrada"}</dd></div><div><dt>Veterinario</dt><dd>{visit.slot.vet.user.name}</dd></div></dl>
   </article>)}</div>;
 }

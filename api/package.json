@@ -12,6 +12,8 @@
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.js",
+    "seed:vet-demo": "node prisma/seed-vet-demo.js",
+    "seed:admin-demo": "node prisma/seed-admin-demo.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

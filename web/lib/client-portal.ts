@@ -38,7 +38,7 @@ export function vaccineEntries(history: Appointment[], today = limaDay(new Date(
     const prior = latestApplied.get(key);
     if (!prior) latestApplied.set(key, date);
     const next = vaccine.nextDueOn?.slice(0, 10);
-    const status = prior && prior > date ? "Registro anterior" : !next ? "Aplicada" : next < today ? "Vencida" : next === today ? "Para hoy" : "Programada";
+    const status = prior && prior > date ? "Registro anterior" : !next ? "Aplicada" : next < today ? "Vencida" : next === today ? "Para hoy" : "Próxima";
     return { vaccine, visit, status };
   });
 }

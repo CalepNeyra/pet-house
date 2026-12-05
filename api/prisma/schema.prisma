@@ -103,6 +103,7 @@ model Service {
   name         String        @unique
   description  String
   priceCents   Int
+  durationMinutes Int        @default(30)
   active       Boolean       @default(true)
   appointments Appointment[]
 }
@@ -126,6 +127,8 @@ model Appointment {
   slotId       String
   status       AppointmentStatus @default(BOOKED)
   reason       String
+  durationMinutes Int             @default(30)
+  priceCents   Int?
   createdAt    DateTime          @default(now()) @db.Timestamptz(3)
   pet          Pet               @relation(fields: [petId], references: [id])
   service      Service           @relation(fields: [serviceId], references: [id])
@@ -136,11 +139,21 @@ model Appointment {
   @@index([petId, status])
 }
 
+model ClinicSettings {
+  id      Int     @id @default(1)
+  name    String
+  email   String?
+  phone   String?
+  address String?
+  hours   String?
+}
+
 model ClinicalRecord {
   id            String      @id @default(cuid())
   appointmentId String      @unique
   diagnosis     String
   treatment     String
+  instructions  String?
   notes         String?
   published     Boolean     @default(false)
   createdAt     DateTime    @default(now()) @db.Timestamptz(3)
